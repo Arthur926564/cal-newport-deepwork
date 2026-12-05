@@ -1,11 +1,19 @@
 //! Once a second: session upkeep, tray time, end-of-session notification.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
+use deepwork_core::reminders::{self, Reminder, Sent};
 use deepwork_core::sessions;
 use tauri::{AppHandle, Manager};
 
-use crate::state::{now_ms, AppState};
+use crate::state::{now_ms, tz, AppState};
+
+/// Reminders already sent today. In memory: a restart may repeat one, at most once.
+static SENT: Mutex<Sent> = Mutex::new(Sent {
+    shutdown: None,
+    review: None,
+});
 use crate::{events, tray};
 
 pub fn spawn(app: AppHandle) {
@@ -35,6 +43,24 @@ pub fn step(app: &AppHandle) {
                     open.session.planned_minutes, open.session.intention
                 ),
             );
+        }
+    }
+    let due = {
+        let mut sent = SENT.lock().unwrap_or_else(|p| p.into_inner());
+        reminders::check(&state.db(), now_ms(), &tz(), &mut sent)
+    };
+    for reminder in due.unwrap_or_default() {
+        match reminder {
+            Reminder::Shutdown => events::notify(
+                app,
+                "Time to shut down",
+                "Run your shutdown ritual and end the workday.",
+            ),
+            Reminder::WeeklyReview => events::notify(
+                app,
+                "Weekly review",
+                "Look back at the week and plan the deep blocks for the next one.",
+            ),
         }
     }
     if tick.interrupted || tick.target_reached {

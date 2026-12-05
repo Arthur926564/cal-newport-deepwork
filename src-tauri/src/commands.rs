@@ -247,3 +247,92 @@ pub fn plan_start_block(
     touched(&app, "sessions");
     Ok(open)
 }
+
+use deepwork_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
+use deepwork_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
+
+#[tauri::command]
+pub fn shutdown_state(state: State<'_, AppState>) -> CommandResult<ShutdownState> {
+    Ok(shutdown::state(&mut state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn shutdown_check(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    item_id: String,
+    checked: bool,
+) -> CommandResult<()> {
+    shutdown::set_checked(&mut state.db(), &item_id, checked, now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_complete(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    shutdown::complete(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_reopen(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    shutdown::reopen(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_set_items(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    items: Vec<ItemText>,
+) -> CommandResult<Vec<ShutdownItem>> {
+    let items = shutdown::set_items(&mut state.db(), items, now_ms())?;
+    touched(&app, "shutdown");
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn review_load(state: State<'_, AppState>) -> CommandResult<ReviewData> {
+    Ok(review::load(&mut state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn review_save(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    input: ReviewInput,
+    complete: bool,
+) -> CommandResult<WeeklyReview> {
+    let r = review::save(&mut state.db(), input, complete, now_ms(), &tz())?;
+    touched(&app, "review");
+    if complete {
+        events::changed(&app, "scoreboard");
+    }
+    Ok(r)
+}
+
+#[tauri::command]
+pub fn plan_add_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block: Draft,
+) -> CommandResult<()> {
+    planner::add_block(&mut state.db(), &date, block, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plan_remove_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block_id: String,
+) -> CommandResult<()> {
+    planner::remove_block(&mut state.db(), &date, &block_id, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}

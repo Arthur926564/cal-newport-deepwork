@@ -37,6 +37,28 @@ export const runCli = (dataDir, ...args) =>
 export const xkey = (...keys) =>
   execFileSync("python3", ["-I", join(root, "e2e/xkey.py"), ...keys], { timeout: 5_000 });
 
+/** Start a notification daemon on the test bus; `read()` returns what was shown. */
+export function notificationHost() {
+  const out = join(process.env.E2E_TMP, `notify-${Date.now()}.jsonl`);
+  const proc = spawn("python3", ["-I", join(root, "e2e/notifications.py"), out], {
+    stdio: "inherit",
+  });
+  return {
+    read: () => {
+      try {
+        return readFileSync(out, "utf8")
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
+      } catch {
+        return [];
+      }
+    },
+    stop: () => proc.kill(),
+  };
+}
+
 /** Start a tray host on the test bus; `read()` returns the registered items. */
 export function trayHost() {
   const out = join(process.env.E2E_TMP, `tray-${Date.now()}.json`);
@@ -99,6 +121,7 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
       method,
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
     });
     const { value } = await response.json();
     if (!response.ok) throw new Error(`${value?.error}: ${value?.message}`);
@@ -132,8 +155,9 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
       waitFor(
         () =>
           execute(
-            `const b = [...document.querySelectorAll("button")]
-               .find((b) => !b.disabled && b.innerText.includes(arguments[0]));
+            `const all = [...document.querySelectorAll("button")].filter((b) => !b.disabled);
+             const b = all.find((b) => b.innerText.trim().startsWith(arguments[0]))
+               ?? all.find((b) => b.innerText.includes(arguments[0]));
              b?.click(); return Boolean(b);`,
             label,
           ),
@@ -230,6 +254,6 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
     },
   };
 
-  await waitFor(() => execute("return document.querySelector('nav') !== null"), "app shell");
+  await waitFor(() => execute("return document.querySelector('#root > *') !== null"), "app shell");
   return app;
 }

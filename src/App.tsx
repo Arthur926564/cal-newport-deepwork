@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
 import { useChanged } from "./lib/useChanged";
 import { useSessionState } from "./lib/useSessionState";
+import { Calm } from "./components/Calm";
+import { useShutdown } from "./lib/useShutdown";
 import { Focus } from "./views/Focus";
+import { ReviewView } from "./views/ReviewView";
+import { ShutdownView } from "./views/ShutdownView";
 import { PlanView } from "./views/PlanView";
 import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
@@ -10,6 +14,8 @@ import { SettingsView } from "./views/SettingsView";
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
   const sessions = useSessionState();
+  const shutdown = useShutdown();
+  const [planDate, setPlanDate] = useState<string>();
   // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
   const deep = sessions.open !== null;
 
@@ -31,12 +37,15 @@ export function App() {
       const next = viewForKey(event);
       if (next) {
         event.preventDefault();
+        if (next === "plan") setPlanDate(undefined);
         setView(next);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  if (shutdown.state?.done && !deep) return <Calm state={shutdown.state} />;
 
   return (
     <div
@@ -52,7 +61,10 @@ export function App() {
             data-view={item.id}
             aria-current={view === item.id ? "page" : undefined}
             className="text-muted aria-[current=page]:bg-wash aria-[current=page]:text-ink flex cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-left aria-[current=page]:font-medium"
-            onClick={() => setView(item.id)}
+            onClick={() => {
+              if (item.id === "plan") setPlanDate(undefined);
+              setView(item.id);
+            }}
           >
             {item.label}
             <kbd aria-hidden title={`${i + 1} or Alt+${i + 1}`}>
@@ -73,9 +85,24 @@ export function App() {
           />
         )}
         {view === "plan" && (
-          <PlanView hasOpenSession={deep} onSessionStarted={() => setView("focus")} />
+          <PlanView
+            key={planDate ?? "today"}
+            initialDate={planDate}
+            hasOpenSession={deep}
+            onSessionStarted={() => setView("focus")}
+          />
         )}
         {view === "scoreboard" && <ScoreboardView />}
+        {view === "shutdown" && (
+          <ShutdownView
+            state={shutdown.state}
+            onOpenPlan={(date) => {
+              setPlanDate(date);
+              setView("plan");
+            }}
+          />
+        )}
+        {view === "review" && <ReviewView />}
         {view === "settings" && <SettingsView />}
       </main>
     </div>

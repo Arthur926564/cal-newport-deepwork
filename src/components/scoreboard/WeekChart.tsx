@@ -6,7 +6,16 @@ import { useTooltip } from "./Tooltip";
 const BAR_AREA = 132; // px
 
 /** This week's logged hours: the total against the target, then each day. */
-export function WeekChart({ week, today }: { week: Week; today: string }) {
+export function WeekChart({
+  week,
+  today,
+  past = false,
+}: {
+  week: Week;
+  today: string;
+  /** A finished week: say how it ended rather than what is left. */
+  past?: boolean;
+}) {
   const tooltip = useTooltip();
   const max = Math.max(60, ...week.days.map((d) => d.minutes), week.targetMinutes / 5);
   const share = week.targetMinutes / 5;
@@ -32,7 +41,11 @@ export function WeekChart({ week, today }: { week: Week; today: string }) {
         />
       </div>
       <p className="text-muted mt-2">
-        {left > 0 ? `${formatMinutes(left)} to go this week` : "Target reached this week"}
+        {left <= 0
+          ? "Target reached"
+          : past
+            ? `${formatMinutes(left)} short of the target`
+            : `${formatMinutes(left)} to go this week`}
       </p>
 
       <div

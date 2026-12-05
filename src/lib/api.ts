@@ -4,6 +4,12 @@ import { listen } from "@tauri-apps/api/event";
 import type { DayPlan } from "../bindings/DayPlan";
 import type { Draft } from "../bindings/Draft";
 import type { Goal } from "../bindings/Goal";
+import type { ItemText } from "../bindings/ItemText";
+import type { ReviewData } from "../bindings/ReviewData";
+import type { ReviewInput } from "../bindings/ReviewInput";
+import type { ShutdownItem } from "../bindings/ShutdownItem";
+import type { ShutdownState } from "../bindings/ShutdownState";
+import type { WeeklyReview } from "../bindings/WeeklyReview";
 import type { Scoreboard } from "../bindings/Scoreboard";
 import type { WeekTarget } from "../bindings/WeekTarget";
 import type { EndedSession } from "../bindings/EndedSession";
@@ -25,7 +31,14 @@ export interface SavedSettings {
 
 /** Topics the backend emits after writes, plus UI requests coming from the tray or CLI. */
 export type ChangeTopic =
-  "sessions" | "settings" | "scoreboard" | "plan" | "focus-start" | "focus-end";
+  | "sessions"
+  | "settings"
+  | "scoreboard"
+  | "plan"
+  | "shutdown"
+  | "review"
+  | "focus-start"
+  | "focus-end";
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
@@ -54,6 +67,20 @@ export const api = {
   savePlan: (date: string, blocks: Draft[]) => invoke<null>("plan_save", { date, blocks }),
   replan: () => invoke<number>("plan_replan"),
   startBlock: (blockId: string) => invoke<OpenSession>("plan_start_block", { blockId }),
+  addBlock: (date: string, block: Draft) => invoke<null>("plan_add_block", { date, block }),
+  removeBlock: (date: string, blockId: string) =>
+    invoke<null>("plan_remove_block", { date, blockId }),
+
+  shutdownState: () => invoke<ShutdownState>("shutdown_state"),
+  shutdownCheck: (itemId: string, checked: boolean) =>
+    invoke<null>("shutdown_check", { itemId, checked }),
+  shutdownComplete: () => invoke<null>("shutdown_complete"),
+  shutdownReopen: () => invoke<null>("shutdown_reopen"),
+  shutdownSetItems: (items: ItemText[]) => invoke<ShutdownItem[]>("shutdown_set_items", { items }),
+
+  review: () => invoke<ReviewData>("review_load"),
+  saveReview: (input: ReviewInput, complete: boolean) =>
+    invoke<WeeklyReview>("review_save", { input, complete }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

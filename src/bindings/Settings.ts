@@ -16,4 +16,16 @@ defaultSessionMinutes: number,
 /**
  * Global shortcuts in Tauri accelerator syntax; empty disables one.
  */
-hotkeyStart: string, hotkeyDistraction: string, hotkeyOpen: string, };
+hotkeyStart: string, hotkeyDistraction: string, hotkeyOpen: string, 
+/**
+ * "HH:MM" local time to be reminded to shut down; empty turns the reminder off.
+ */
+shutdownTime: string, 
+/**
+ * ISO weekday of the weekly review, 1 = Monday.
+ */
+reviewWeekday: number, 
+/**
+ * "HH:MM" on the review day for the reminder; empty turns it off.
+ */
+reviewTime: string, };

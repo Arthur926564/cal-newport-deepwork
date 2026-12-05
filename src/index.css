@@ -143,6 +143,9 @@
   .btn-primary {
     @apply border-deep bg-deep text-on-deep;
   }
+  .btn-primary kbd {
+    @apply border-current/40 text-current/80;
+  }
   .btn-danger {
     @apply text-alert;
   }

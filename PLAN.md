@@ -90,7 +90,13 @@ Acceptance
 - Re-plan rules are pure and tested; every revision is retained and browsable.
 - Re-plan count visible for the day and week.
 
-## M5 — Shutdown ritual + weekly review `[ ]`
+## M5 — Shutdown ritual + weekly review `[x]`
+
+Built: editable shutdown checklist with daily ticks, tomorrow's plan preview, "Shutdown
+complete" with a calm full-screen state until the next day and an explicit way out;
+shutdown and review reminders; six-step weekly review (hours, best/worst, distraction
+patterns, reflection, next target, next week's deep blocks) with history. e2e uses a fake
+notification daemon to check reminders fire once and never after shutdown.
 
 Tasks
 

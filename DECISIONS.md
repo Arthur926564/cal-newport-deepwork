@@ -120,6 +120,23 @@ always sending the latest state, and reloads that arrive mid-save are ignored. T
 also matches an id-less block by its unique key, so a fast second edit cannot duplicate a
 block the first save just created.
 
+## D17 — Shutdown and weekly review (2026-12-05)
+
+- The checklist is editable (add, remove, reorder). Ticks are stored per day, so each
+  day starts with a fresh checklist. Default items follow Newport's ritual.
+- "Shutdown complete" records the time and is refused while a session is open. Unticked
+  steps are allowed: it's your ritual, not a gate.
+- The calm screen replaces the whole app until the next day begins (`day_start_hour`,
+  04:00 by default). "Reopen the workday" asks once more, then marks the shutdown as
+  reopened; the record is kept.
+- Reminders: shutdown time (default 17:30) and weekly review (default Friday 15:00), each at
+  most once a day and never after it's done. "Sent today" lives in memory, so a restart
+  can repeat one at most once. These and the session end are the only notifications.
+- The review covers the current week from the review day on, and the previous week before
+  it. Completing it snapshots hours and target and sets next week's target (only that
+  week onward). Planning blocks for next week writes into the planner.
+- Best session: highest quality, then most minutes. Worst ("hardest"): the reverse.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -135,3 +152,7 @@ block the first save just created.
   Alternative: open the start form pre-filled. One keystroke seemed closer to the method.
 - **Q8.** Editing today's first revision after the day has begun is not counted as a re-plan.
   Only "Re-plan from now" is. Locking all past time from the first revision is possible.
+- **Q9.** The calm state lifts when the day starts (04:00 by default), not at a separate
+  "morning" hour. Say if you want a distinct wake-up time.
+- **Q10.** Defaults: shutdown reminder 17:30, weekly review Friday 15:00. Change them in
+  Settings; leave a time empty to turn a reminder off.

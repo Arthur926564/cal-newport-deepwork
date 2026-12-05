@@ -68,6 +68,15 @@ pub fn run() {
             commands::plan_save,
             commands::plan_replan,
             commands::plan_start_block,
+            commands::plan_add_block,
+            commands::plan_remove_block,
+            commands::shutdown_state,
+            commands::shutdown_check,
+            commands::shutdown_complete,
+            commands::shutdown_reopen,
+            commands::shutdown_set_items,
+            commands::review_load,
+            commands::review_save,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Deep Work");

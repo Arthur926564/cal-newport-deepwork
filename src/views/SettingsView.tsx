@@ -104,6 +104,50 @@ function SettingsForm({ initial }: { initial: Settings }) {
       </fieldset>
 
       <fieldset className="grid gap-5">
+        <legend className="mb-1 font-semibold">Reminders</legend>
+        <p className="text-muted text-sm">
+          The only notifications besides the end of a session. Leave a time empty to turn one off.
+        </p>
+        <label className="grid gap-1.5">
+          Remind me to shut down at
+          <input
+            name="shutdownTime"
+            className="field"
+            placeholder="17:30"
+            value={draft.shutdownTime}
+            onChange={(e) => set({ shutdownTime: e.target.value })}
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1.5">
+            Weekly review on
+            <select
+              name="reviewWeekday"
+              className="field"
+              value={draft.reviewWeekday}
+              onChange={(e) => set({ reviewWeekday: Number(e.target.value) })}
+            >
+              {WEEKDAYS.map((name, i) => (
+                <option key={name} value={i + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5">
+            at
+            <input
+              name="reviewTime"
+              className="field"
+              placeholder="15:00"
+              value={draft.reviewTime}
+              onChange={(e) => set({ reviewTime: e.target.value })}
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="grid gap-5">
         <legend className="mb-1 font-semibold">Global shortcuts</legend>
         <p className="text-muted text-sm">
           Leave a field empty to turn that shortcut off. On Wayland, bind the command shown under

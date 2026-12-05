@@ -30,6 +30,12 @@ pub struct Settings {
     pub hotkey_start: String,
     pub hotkey_distraction: String,
     pub hotkey_open: String,
+    /// "HH:MM" local time to be reminded to shut down; empty turns the reminder off.
+    pub shutdown_time: String,
+    /// ISO weekday of the weekly review, 1 = Monday.
+    pub review_weekday: u8,
+    /// "HH:MM" on the review day for the reminder; empty turns it off.
+    pub review_time: String,
 }
 
 impl Default for Settings {
@@ -41,6 +47,9 @@ impl Default for Settings {
             hotkey_start: "Ctrl+Alt+S".into(),
             hotkey_distraction: "Ctrl+Alt+D".into(),
             hotkey_open: "Ctrl+Alt+O".into(),
+            shutdown_time: "17:30".into(),
+            review_weekday: 5,
+            review_time: "15:00".into(),
         }
     }
 }
@@ -58,6 +67,14 @@ impl Settings {
         if !(1..=720).contains(&self.default_session_minutes) {
             return Err(Error::invalid("Sessions last between 1 and 720 minutes."));
         }
+        for t in [&self.shutdown_time, &self.review_time] {
+            if !t.is_empty() && parse_hhmm(t).is_none() {
+                return Err(Error::invalid(format!("\"{t}\" is not a time like 17:30.")));
+            }
+        }
+        if !(1..=7).contains(&self.review_weekday) {
+            return Err(Error::invalid("The review day must be from 1 to 7."));
+        }
         let keys = [
             &self.hotkey_start,
             &self.hotkey_distraction,
@@ -69,6 +86,13 @@ impl Settings {
         }
         Ok(())
     }
+}
+
+/// Minutes after midnight for "HH:MM".
+pub fn parse_hhmm(text: &str) -> Option<u32> {
+    let (h, m) = text.trim().split_once(':')?;
+    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+    (h < 24 && m < 60 && text.trim().len() == 5).then_some(h * 60 + m)
 }
 
 fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
@@ -168,6 +192,14 @@ mod tests {
             ..Settings::default()
         };
         assert!(save(&mut db, &clash, 1).is_err());
+        let bad_time = Settings {
+            shutdown_time: "5pm".into(),
+            ..Settings::default()
+        };
+        assert!(save(&mut db, &bad_time, 1).is_err());
+        assert_eq!(parse_hhmm("17:30"), Some(1050));
+        assert_eq!(parse_hhmm("7:30"), None);
+        assert_eq!(parse_hhmm("24:00"), None);
 
         repo::insert(
             db.conn(),

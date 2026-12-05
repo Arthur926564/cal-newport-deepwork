@@ -98,14 +98,14 @@ pub struct DayPlan {
     pub replans_week: i64,
 }
 
-struct Clock {
-    today: NaiveDate,
-    window: Window,
-    first_day: chrono::Weekday,
-    now_min: i64,
+pub(crate) struct Clock {
+    pub today: NaiveDate,
+    pub window: Window,
+    pub first_day: chrono::Weekday,
+    pub now_min: i64,
 }
 
-fn clock<Tz: TimeZone>(conn: &Connection, now: i64, tz: &Tz) -> Result<Clock> {
+pub(crate) fn clock<Tz: TimeZone>(conn: &Connection, now: i64, tz: &Tz) -> Result<Clock> {
     let ctx = context(conn, now, tz)?;
     let s = settings::load(conn)?;
     let local = chrono::DateTime::from_timestamp_millis(now)
@@ -338,6 +338,60 @@ pub fn save<Tz: TimeZone>(
         }
         Ok(())
     })
+}
+
+/// Add one block to a day's latest plan (used by the weekly review to plan next week).
+pub fn add_block<Tz: TimeZone>(
+    db: &mut Db,
+    date: &str,
+    block: Draft,
+    now: i64,
+    tz: &Tz,
+) -> Result<()> {
+    let plan = load(db, Some(date), None, now, tz)?;
+    let mut blocks: Vec<Draft> = plan
+        .blocks
+        .iter()
+        .map(|b| Draft {
+            id: Some(b.id.clone()),
+            key: Some(b.key.clone()),
+            kind: b.kind,
+            title: b.title.clone(),
+            start_min: b.start_min,
+            end_min: b.end_min,
+        })
+        .collect();
+    blocks.push(Draft {
+        id: None,
+        key: None,
+        ..block
+    });
+    save(db, date, blocks, now, tz)
+}
+
+/// Remove one block from a day's latest plan.
+pub fn remove_block<Tz: TimeZone>(
+    db: &mut Db,
+    date: &str,
+    block_id: &str,
+    now: i64,
+    tz: &Tz,
+) -> Result<()> {
+    let plan = load(db, Some(date), None, now, tz)?;
+    let blocks: Vec<Draft> = plan
+        .blocks
+        .iter()
+        .filter(|b| b.id != block_id)
+        .map(|b| Draft {
+            id: Some(b.id.clone()),
+            key: Some(b.key.clone()),
+            kind: b.kind,
+            title: b.title.clone(),
+            start_min: b.start_min,
+            end_min: b.end_min,
+        })
+        .collect();
+    save(db, date, blocks, now, tz)
 }
 
 /// Start a new revision of today's plan from the current minute.

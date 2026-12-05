@@ -9,10 +9,11 @@
 - **M3 Scoreboard**: one goal, weekly target, week chart, week streak, 12-week heatmap (D14).
 - **M4 Planner**: timeline with mouse and keyboard editing, re-plan revisions, sessions from
   blocks (D15, D16).
+- **M5 Rituals**: shutdown checklist, calm state, reminders, guided weekly review (D17).
 
 ## Next
 
-- M5 Shutdown ritual + weekly review.
+- M6 Distraction control (blocking).
 
 ## You need to do
 
@@ -27,7 +28,7 @@
 
 ## Open questions
 
-- Q1 to Q8 under "Open questions for me" in DECISIONS.md.
+- Q1 to Q10 under "Open questions for me" in DECISIONS.md.
 
 ## Known bugs
 

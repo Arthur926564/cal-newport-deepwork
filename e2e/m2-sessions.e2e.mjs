@@ -5,8 +5,9 @@ import { freshDataDir, launch, runCli, trayHost, waitFor, xkey } from "./harness
 
 const count = (app) => app.text("[data-testid=distraction-count]").then(Number);
 
-test("a full session: start, distractions, pause, end, log", async () => {
+test("a full session: start, distractions, pause, end, log", async (t) => {
   const tray = trayHost();
+  t.after(() => tray.stop());
   await sleep(500);
   const dataDir = freshDataDir();
   const app = await launch({ dataDir });
@@ -79,7 +80,6 @@ test("a full session: start, distractions, pause, end, log", async () => {
     await waitFor(() => tray.read().some((i) => i.menu.includes("Start session…")), "tray idle");
   } finally {
     await app.quit();
-    tray.stop();
   }
 });
 
