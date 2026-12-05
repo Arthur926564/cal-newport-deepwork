@@ -1,6 +1,8 @@
 // The only module that talks to the backend.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { DayPlan } from "../bindings/DayPlan";
+import type { Draft } from "../bindings/Draft";
 import type { Goal } from "../bindings/Goal";
 import type { Scoreboard } from "../bindings/Scoreboard";
 import type { WeekTarget } from "../bindings/WeekTarget";
@@ -22,7 +24,8 @@ export interface SavedSettings {
 }
 
 /** Topics the backend emits after writes, plus UI requests coming from the tray or CLI. */
-export type ChangeTopic = "sessions" | "settings" | "scoreboard" | "focus-start" | "focus-end";
+export type ChangeTopic =
+  "sessions" | "settings" | "scoreboard" | "plan" | "focus-start" | "focus-end";
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
@@ -45,6 +48,12 @@ export const api = {
   goalHistory: () => invoke<Goal[]>("goal_history"),
   setTarget: (minutes: number, weekOf?: string) =>
     invoke<WeekTarget>("target_set", { minutes, weekOf: weekOf ?? null }),
+
+  loadPlan: (date?: string, revision?: number) =>
+    invoke<DayPlan>("plan_load", { date: date ?? null, revision: revision ?? null }),
+  savePlan: (date: string, blocks: Draft[]) => invoke<null>("plan_save", { date, blocks }),
+  replan: () => invoke<number>("plan_replan"),
+  startBlock: (blockId: string) => invoke<OpenSession>("plan_start_block", { blockId }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

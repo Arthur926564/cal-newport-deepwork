@@ -71,7 +71,12 @@ Acceptance
 - Only logged deep minutes count. DST and week-boundary cases unit-tested.
 - Changing the target does not rewrite past weeks.
 
-## M4 — Time-block planner `[ ]`
+## M4 — Time-block planner `[x]`
+
+Built: revisions and blocks with stable keys, pure re-plan rules (lock past, split at now,
+no reaching back), vertical timeline with mouse create/move/resize and full keyboard
+control, revision browser, re-plan counts per day/week, start session from a deep block.
+e2e drives real mouse drags, re-plans at a fixed clock, browses history, starts a session.
 
 Tasks
 

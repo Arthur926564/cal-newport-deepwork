@@ -3,6 +3,7 @@ import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
 import { useChanged } from "./lib/useChanged";
 import { useSessionState } from "./lib/useSessionState";
 import { Focus } from "./views/Focus";
+import { PlanView } from "./views/PlanView";
 import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
 
@@ -70,6 +71,9 @@ export function App() {
               clearEndRequest: () => setEndRequested(false),
             }}
           />
+        )}
+        {view === "plan" && (
+          <PlanView hasOpenSession={deep} onSessionStarted={() => setView("focus")} />
         )}
         {view === "scoreboard" && <ScoreboardView />}
         {view === "settings" && <SettingsView />}

@@ -45,6 +45,8 @@ entity! {
         pub quality: Option<i64>,
         pub accomplished: String,
         pub distraction_notes: String,
+        /// The planner block this session was started from.
+        pub plan_block_key: Option<String>,
     }
 }
 
@@ -75,6 +77,9 @@ pub struct NewSession {
     pub location: String,
     pub rules: String,
     pub planned_minutes: i64,
+    #[serde(default)]
+    #[ts(optional)]
+    pub plan_block_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -217,6 +222,7 @@ pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> R
             quality: None,
             accomplished: String::new(),
             distraction_notes: String::new(),
+            plan_block_key: new.plan_block_key,
         };
         repo::insert(conn, &session)?;
         view(conn, session, now)

@@ -2,6 +2,7 @@
 
 pub mod db;
 pub mod error;
+pub mod planner;
 pub mod repo;
 pub mod scoreboard;
 pub mod sessions;

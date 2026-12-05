@@ -1,5 +1,6 @@
 export const VIEWS = [
   { id: "focus", label: "Focus" },
+  { id: "plan", label: "Plan" },
   { id: "scoreboard", label: "Scoreboard" },
   { id: "settings", label: "Settings" },
 ] as const;

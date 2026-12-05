@@ -9,4 +9,8 @@ interrupted: boolean, endNotifiedAt: number | null,
 /**
  * Measured focus, fixed when the session ends.
  */
-focusedMs: number | null, loggedAt: number | null, loggedMinutes: number | null, quality: number | null, accomplished: string, distractionNotes: string, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };
+focusedMs: number | null, loggedAt: number | null, loggedMinutes: number | null, quality: number | null, accomplished: string, distractionNotes: string, 
+/**
+ * The planner block this session was started from.
+ */
+planBlockKey: string | null, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };

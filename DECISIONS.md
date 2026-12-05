@@ -95,6 +95,31 @@ tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events t
   (<25 %, <50 %, <100 %, ≥100 %). Single-hue sequential ramp, table view for accessibility.
 - **Goal history:** a new goal ends the previous one (kept, with `ended_on`).
 
+## D15 — Planner: revisions, in-place edits, locking (2026-12-05)
+
+- A day's plan is revisions 1..n (`plan_revisions`) with their blocks (`plan_blocks`). Only
+  the latest revision is edited, in place. Moving blocks around in the morning is planning,
+  not re-planning.
+- **Re-plan from now** creates revision n+1 with `replan_from = now`. Blocks that ended are
+  copied and locked; the block in progress is split at now; later blocks are copied to be
+  redrawn. Nothing in the new revision may start before `replan_from`. Earlier revisions
+  stay browsable, read-only. Re-plan count = revisions − 1, shown per day and per week.
+- Blocks carry a stable `key` across revisions; sessions link to it (`plan_block_key`), so
+  "in session · 40 min logged" follows a block through re-plans. Both halves of a split
+  block share the key.
+- Times are minutes from local midnight, from `day_start_hour` to +24 h (e.g. 04:00–28:00).
+- Past days are read-only; future days can be planned (needed for shutdown and weekly review).
+- Snap: 5 min for the mouse, 15 min for the keyboard.
+- **Starting a deep block starts the session at once**, intention = block title, planned
+  length = what remains of the block (Q7).
+
+## D16 — Optimistic edits with a serialised save queue (2026-12-05)
+
+The planner updates on screen first and saves in the background. Saves run one at a time,
+always sending the latest state, and reloads that arrive mid-save are ignored. The backend
+also matches an id-less block by its unique key, so a fast second edit cannot duplicate a
+block the first save just created.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -106,3 +131,7 @@ tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events t
 - **Q5.** Should abandoned sessions count towards the score at all? I count their logged
   minutes, which you can set to 0. Excluding them outright is a one-line change.
 - **Q6.** Default weekly target is 10 h until you set one.
+- **Q7.** `S` on a deep block starts the session straight away, without location or rules.
+  Alternative: open the start form pre-filled. One keystroke seemed closer to the method.
+- **Q8.** Editing today's first revision after the day has begun is not counted as a re-plan.
+  Only "Re-plan from now" is. Locking all past time from the first revision is possible.

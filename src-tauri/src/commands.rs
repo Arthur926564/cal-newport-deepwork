@@ -200,3 +200,50 @@ pub fn target_set(
     touched(&app, "scoreboard");
     Ok(target)
 }
+
+use deepwork_core::planner::{self, DayPlan, Draft};
+
+#[tauri::command]
+pub fn plan_load(
+    state: State<'_, AppState>,
+    date: Option<String>,
+    revision: Option<i64>,
+) -> CommandResult<DayPlan> {
+    Ok(planner::load(
+        &state.db(),
+        date.as_deref(),
+        revision,
+        now_ms(),
+        &tz(),
+    )?)
+}
+
+#[tauri::command]
+pub fn plan_save(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    blocks: Vec<Draft>,
+) -> CommandResult<()> {
+    planner::save(&mut state.db(), &date, blocks, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plan_replan(app: AppHandle, state: State<'_, AppState>) -> CommandResult<i64> {
+    let number = planner::replan(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(number)
+}
+
+#[tauri::command]
+pub fn plan_start_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    block_id: String,
+) -> CommandResult<OpenSession> {
+    let open = planner::start_block(&mut state.db(), &block_id, now_ms(), &tz())?;
+    touched(&app, "sessions");
+    Ok(open)
+}

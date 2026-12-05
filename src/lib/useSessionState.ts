@@ -23,7 +23,14 @@ export function useSessionState(): SessionState {
 
   const reload = useCallback(() => {
     Promise.all([api.currentSession(), api.awaitingLog()]).then(
-      ([open, awaitingLog]) => setState({ loaded: true, open, awaitingLog }),
+      ([open, awaitingLog]) =>
+        setState({
+          loaded: true,
+          // Extrapolate from when the snapshot arrived, by this clock, so the countdown never
+          // depends on the backend and the webview agreeing on the time.
+          open: open && { ...open, asOf: Date.now() },
+          awaitingLog,
+        }),
       (e: unknown) => setState((s) => ({ ...s, error: errorMessage(e) })),
     );
   }, []);

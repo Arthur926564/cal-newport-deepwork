@@ -23,8 +23,7 @@ test("scoreboard: goal, weekly target, streak and heatmap from logged time only"
 
   app = await launch({ dataDir });
   try {
-    await app.press("Escape");
-    await app.press("2");
+    await app.goTo("scoreboard");
     await app.waitForText("Scoreboard", "h1");
 
     await app.type("input[name=goal]", "Submit the thesis draft by March");

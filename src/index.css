@@ -89,6 +89,9 @@
   --wash: #164052;
   --deep: #8cc6de;
   --on-deep: #062030;
+  --shallow: #3f6878;
+  --rest: #557050;
+  --admin: #806d49;
 }
 
 @media (prefers-reduced-motion: reduce) {

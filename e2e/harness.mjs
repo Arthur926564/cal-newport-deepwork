@@ -17,6 +17,10 @@ const KEYS = {
   Control: "\uE009",
   Alt: "\uE00A",
   Shift: "\uE008",
+  Backspace: "\uE003",
+  Delete: "\uE017",
+  ArrowUp: "\uE013",
+  ArrowDown: "\uE015",
 };
 
 export const freshDataDir = () => mkdtempSync(join(process.env.E2E_TMP, "app-"));
@@ -178,6 +182,40 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
           },
         ],
       });
+    },
+    /** Mouse drag between two viewport points. */
+    drag: async (from, to) => {
+      const move = (p) => ({
+        type: "pointerMove",
+        duration: 0,
+        origin: "viewport",
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+      });
+      await call("POST", `${s}/actions`, {
+        actions: [
+          {
+            type: "pointer",
+            id: "mouse",
+            parameters: { pointerType: "mouse" },
+            actions: [
+              move(from),
+              { type: "pointerDown", button: 0 },
+              { ...move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }), duration: 100 },
+              { ...move(to), duration: 100 },
+              { type: "pointerUp", button: 0 },
+            ],
+          },
+        ],
+      });
+    },
+    /** Press the digit shown next to a view in the sidebar. */
+    goTo: async (view) => {
+      await app.press("Escape");
+      const key = await execute(
+        `return document.querySelector("[data-view='${view}'] kbd").textContent`,
+      );
+      await app.press(key);
     },
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });
