@@ -32,6 +32,11 @@ nothing outside the project was modified (`/etc/hosts` untouched).
   remaining-time chip during sessions, a progress hairline under the timer.
 - **Mini window** (D22): a small floating timer (intention, minutes left, Pause, Urge, open)
   shown during sessions whenever the main window isn't in front. `M`, tray, `deepwork --mini`.
+- **Settings page fixed**: it rendered below an empty full-height view, so it looked blank.
+  The e2e test now checks the heading is on screen, not just in the page.
+- **Light, dark or system theme** (D23) under Settings → Appearance; applies instantly.
+- **Mini window restyle** (D24): big minutes, intention in serif, the window fills with water
+  as the session goes.
 
 ## You need to do (5 minutes)
 

@@ -9,6 +9,7 @@ import { Mark } from "./components/Mark";
 import { SessionChip } from "./components/session/SessionChip";
 import { KeyboardHelp } from "./components/KeyboardHelp";
 import { useShutdown } from "./lib/useShutdown";
+import { useTheme } from "./lib/theme";
 import { BlockingView } from "./views/BlockingView";
 import { Focus } from "./views/Focus";
 import { ReviewView } from "./views/ReviewView";
@@ -22,6 +23,7 @@ export function App() {
   const sessions = useSessionState();
   const shutdown = useShutdown();
   const info = useQuery(api.appInfo);
+  useTheme();
   const [planDate, setPlanDate] = useState<string>();
   // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
   const deep = sessions.open !== null;
@@ -132,8 +134,8 @@ export function App() {
           )}
           {view === "review" && <ReviewView />}
           {view === "blocking" && <BlockingView />}
+          {view === "settings" && <SettingsView />}
         </div>
-        {view === "settings" && <SettingsView />}
       </main>
       {help && <KeyboardHelp onClose={() => setHelp(false)} />}
     </div>

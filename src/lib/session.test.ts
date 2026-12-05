@@ -3,9 +3,10 @@ import type { OpenSession } from "../bindings/OpenSession";
 import {
   formatClock,
   formatMinutes,
-  formatMinutesLeft,
   liveFocusedMs,
+  minutesLeft,
   remainingMs,
+  sessionProgress,
 } from "./session";
 
 const open = (status: "running" | "paused", focusedMs: number): OpenSession =>
@@ -48,11 +49,20 @@ describe("formatting", () => {
 
 describe("minutes left", () => {
   it("never shows seconds", () => {
-    expect(formatMinutesLeft(42 * 60_000)).toBe("42 min");
-    expect(formatMinutesLeft(41 * 60_000 + 1)).toBe("42 min");
-    expect(formatMinutesLeft(1_000)).toBe("1 min");
-    expect(formatMinutesLeft(0)).toBe("Time's up");
-    expect(formatMinutesLeft(-59_000)).toBe("Time's up");
-    expect(formatMinutesLeft(-3 * 60_000)).toBe("3 min over");
+    expect(minutesLeft(42 * 60_000)).toEqual({ minutes: 42, state: "left" });
+    expect(minutesLeft(41 * 60_000 + 1)).toEqual({ minutes: 42, state: "left" });
+    expect(minutesLeft(1_000)).toEqual({ minutes: 1, state: "left" });
+    expect(minutesLeft(0)).toEqual({ minutes: 0, state: "up" });
+    expect(minutesLeft(-59_000)).toEqual({ minutes: 0, state: "up" });
+    expect(minutesLeft(-3 * 60_000)).toEqual({ minutes: 3, state: "over" });
+  });
+});
+
+describe("session progress", () => {
+  it("runs from 0 to 1 and stays there in overtime", () => {
+    expect(sessionProgress(open("paused", 0), 5_000)).toBe(0);
+    expect(sessionProgress(open("paused", 25 * 60_000), 5_000)).toBe(0.5);
+    expect(sessionProgress(open("running", 25 * 60_000), 1_000 + 25 * 60_000)).toBe(1);
+    expect(sessionProgress(open("running", 60 * 60_000), 1_000)).toBe(1);
   });
 });

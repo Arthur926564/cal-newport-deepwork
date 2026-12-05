@@ -5,7 +5,9 @@ import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
+import { THEMES, useTheme } from "../lib/theme";
 import { useQuery } from "../lib/useQuery";
+import type { Theme } from "../bindings/Theme";
 
 export function SettingsView() {
   const settings = useQuery(api.getSettings);
@@ -13,6 +15,7 @@ export function SettingsView() {
   return (
     <Page title="Settings">
       <ErrorNote message={settings.error} />
+      <ThemePicker />
       {settings.data && <SettingsForm initial={settings.data} />}
       <div className="border-rule mt-12 border-t pt-8">
         <DataSection />
@@ -45,20 +48,24 @@ function SettingsForm({ initial }: { initial: Settings }) {
       className="grid max-w-md gap-8"
       onSubmit={(e) => {
         e.preventDefault();
-        api.saveSettings(draft).then(
-          ({ settings, hotkeyErrors }) => {
-            setDraft(settings);
-            setStatus(
-              hotkeyErrors.length
-                ? {
-                    ok: false,
-                    text: `Saved, but some shortcuts failed: ${hotkeyErrors.join("; ")}`,
-                  }
-                : { ok: true, text: "Settings saved" },
-            );
-          },
-          (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
-        );
+        // The theme saves on its own as soon as you pick it; keep whatever is stored.
+        api
+          .getSettings()
+          .then((stored) => api.saveSettings({ ...draft, theme: stored.theme }))
+          .then(
+            ({ settings, hotkeyErrors }) => {
+              setDraft(settings);
+              setStatus(
+                hotkeyErrors.length
+                  ? {
+                      ok: false,
+                      text: `Saved, but some shortcuts failed: ${hotkeyErrors.join("; ")}`,
+                    }
+                  : { ok: true, text: "Settings saved" },
+              );
+            },
+            (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
+          );
       }}
     >
       <fieldset className="grid gap-5">
@@ -202,5 +209,73 @@ function SettingsForm({ initial }: { initial: Settings }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Fixed colours, so each choice previews itself whatever the current theme. */
+const SWATCH: Record<Exclude<Theme, "system">, { paper: string; ink: string; deep: string }> = {
+  light: { paper: "#edf1f2", ink: "#152732", deep: "#1c5273" },
+  dark: { paper: "#101a21", ink: "#dbe6ea", deep: "#6fb0cf" },
+};
+
+function Swatch({ theme }: { theme: Theme }) {
+  const half = (t: keyof typeof SWATCH, clip?: string) => (
+    <span
+      className="absolute inset-0 grid content-center gap-1 px-2"
+      style={{ background: SWATCH[t].paper, clipPath: clip }}
+    >
+      <span className="h-1 w-7 rounded-full" style={{ background: SWATCH[t].ink }} />
+      <span className="h-1 w-4 rounded-full" style={{ background: SWATCH[t].deep }} />
+    </span>
+  );
+  return (
+    <span className="border-rule relative block h-10 w-16 overflow-hidden rounded border">
+      {theme === "system" ? (
+        <>
+          {half("light")}
+          {half("dark", "polygon(100% 0, 100% 100%, 0 100%)")}
+        </>
+      ) : (
+        half(theme)
+      )}
+    </span>
+  );
+}
+
+function ThemePicker() {
+  const { theme, choose, error } = useTheme();
+  return (
+    <fieldset className="mb-10 grid max-w-md gap-3">
+      <legend className="mb-3 font-semibold">Appearance</legend>
+      <div role="radiogroup" aria-label="Theme" className="flex gap-3">
+        {THEMES.map(({ id, label }) => (
+          <label
+            key={id}
+            className="group has-[:checked]:text-ink text-muted grid cursor-pointer justify-items-start gap-1.5 text-sm"
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={id}
+              className="peer sr-only"
+              checked={theme === id}
+              onChange={() => void choose(id)}
+            />
+            <span className="group-hover:outline-rule peer-checked:outline-deep! rounded-md outline-2 outline-offset-2 outline-transparent transition-[outline-color] duration-150 peer-focus-visible:outline-deep">
+              <Swatch theme={id} />
+            </span>
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="text-muted text-sm">
+        Sessions always sink into deep water, whatever you pick here.
+      </p>
+      {error && (
+        <p role="alert" className="text-alert text-sm">
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }

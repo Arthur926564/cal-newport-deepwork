@@ -218,7 +218,32 @@ So you can use the installed app while it is being developed:
   `deepwork --mini`, closing it) wins until the session ends. Setting `miniWindow` turns the
   automatic part off.
 - **Content:** intention, **minutes left only** (no seconds; refreshed every 15 s), Pause,
-  Urge, open. Dim (55 %) until hovered, on a solid deep-water background.
+  Urge, open. Dim (55 %) until hovered, on a solid deep-water background. (Restyled in D24.)
+
+## D23 — Light, dark or system theme (2026-12-05)
+
+- New setting `theme` (`system` | `light` | `dark`, default `system`), stored like every
+  other key, so no migration. It sits at the top of Settings and **applies and saves as
+  soon as you pick it**; the main settings form keeps whatever theme is stored when saved.
+- `src/lib/theme.ts` sets `data-theme` on `<html>`; index.css has the dark palette under
+  `[data-theme="dark"]` and under `prefers-color-scheme: dark` unless `data-theme="light"`
+  (the two blocks must stay identical). A `localStorage` copy applies the theme before the
+  first paint, so a dark theme never flashes light; the database stays the source of truth.
+- **Sessions stay deep water in both themes**, and so does the mini window: that is the
+  app's one bold moment (D21). Deep mode now also sets `color-scheme: dark` and a readable
+  alert colour.
+- Native `<select>`s ignore the palette in WebKitGTK (flat grey in dark), so `.field`
+  selects draw their own chevron.
+
+## D24 — Mini window restyle (2026-12-05)
+
+- Minutes are the anchor: a large light figure on the left with "min left" (or "time's up",
+  "min over") under it; your intention to its right in the serif, two lines at most.
+- The window **fills with water from the bottom** as focus time accrues (`sessionProgress`):
+  a surface line you feel rather than read, about a pixel a minute, full at the planned end.
+  When paused the water goes stiller and "Paused" shows beside the controls.
+- Icon buttons (pause/resume, open) and an "Urge n" tally, round hover targets. Only the
+  controls are muted now; the old version dimmed everything to 55 % and looked washed out.
 
 ## Open questions for me
 
@@ -247,3 +272,5 @@ So you can use the installed app while it is being developed:
   I didn't install it: it needs root and modifies /etc/hosts.
 - **Q14.** The package licence is set to "unspecified": pick one (MIT, GPL…) if you
   publish it.
+- **Q15.** Should the mini window (and sessions) follow the light theme instead of always
+  going deep water? I kept deep water as the session signature (D23); it is a CSS change.

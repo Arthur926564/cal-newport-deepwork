@@ -40,6 +40,18 @@ pub struct Settings {
     pub internet_blocks: InternetSchedule,
     /// Show the small timer window during sessions when the main window is not in front.
     pub mini_window: bool,
+    /// Light or dark colours, or follow the system.
+    pub theme: Theme,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -99,6 +111,7 @@ impl Default for Settings {
             review_time: "15:00".into(),
             internet_blocks: InternetSchedule::default(),
             mini_window: true,
+            theme: Theme::System,
         }
     }
 }
@@ -222,10 +235,13 @@ mod tests {
             day_start_hour: 6,
             week_starts_on: 7,
             hotkey_open: String::new(),
+            theme: Theme::Dark,
             ..Settings::default()
         };
         save(&mut db, &wanted, 10).unwrap();
         assert_eq!(load(db.conn()).unwrap(), wanted);
+        let stored = repo::find_one::<SettingRow>(db.conn(), "key = 'theme'", &[]).unwrap();
+        assert_eq!(stored.unwrap().value, "\"dark\"");
     }
 
     #[test]

@@ -25,7 +25,8 @@ test("mini window: minutes only, controls the session, follows it", async () => 
     await app.switchTo("mini");
     await app.waitForText("Write the parser tests", "[data-testid=mini-intention]");
     const time = await app.text("[data-testid=mini-time]");
-    assert.match(time, /^2[45] min$/, "minutes only, no seconds");
+    assert.match(time, /^2[45]$/, "minutes only, no seconds");
+    assert.ok((await app.text("body")).includes("min left"));
     await app.screenshot("m9-mini");
 
     await app.clickButton("Urge");

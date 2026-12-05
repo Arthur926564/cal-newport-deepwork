@@ -40,7 +40,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #edf1f2;
   --sheet: #f9fbfb;
   --ink: #152732;
@@ -61,8 +61,34 @@
   --heat-4: #164867;
 }
 
+/*
+ * Dark colours: chosen in Settings (`data-theme`, set on <html> by src/lib/theme.ts) or
+ * following the system. The two rules must list the same values.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101a21;
+  --sheet: #17242d;
+  --ink: #dbe6ea;
+  --muted: #8ea3ae;
+  --rule: #2a3b46;
+  --deep: #6fb0cf;
+  --on-deep: #07161f;
+  --wash: #1d3340;
+  --shallow: #4c7482;
+  --rest: #5f7a55;
+  --admin: #8a7650;
+  --alert: #e08a74;
+  --heat-0: #1c2a33;
+  --heat-1: #21495c;
+  --heat-2: #2c6d8b;
+  --heat-3: #4f9cc0;
+  --heat-4: #9fd2e8;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --paper: #101a21;
     --sheet: #17242d;
     --ink: #dbe6ea;
@@ -85,6 +111,7 @@
 
 /* The one bold moment: during a session everything sinks into deep water. */
 [data-depth="deep"] {
+  color-scheme: dark;
   --paper: #0b2433;
   --sheet: #10303f;
   --ink: #d7e8ee;
@@ -96,6 +123,7 @@
   --shallow: #3f6878;
   --rest: #557050;
   --admin: #806d49;
+  --alert: #e9967f;
 }
 
 @keyframes view-in {
@@ -152,6 +180,19 @@
 @layer components {
   .field {
     @apply bg-sheet border-rule w-full rounded-md border px-3 py-2 transition-[border-color,box-shadow] duration-150;
+  }
+  /* Native selects ignore the palette in WebKitGTK (flat grey in dark mode); draw our own. */
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:
+      right 1.1rem center,
+      right 0.8rem center;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
   }
   .field:focus-visible {
     @apply border-deep;

@@ -29,11 +29,21 @@ export function formatMinutes(minutes: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-/** Minutes only, for the mini window: "42 min", "1 min" in the last minute, "3 min over". */
-export function formatMinutesLeft(ms: number): string {
-  if (ms > 0) return `${Math.ceil(ms / 60_000)} min`;
+/**
+ * Minutes only, for the mini window: 42 left, 1 left in the last minute, then "up" for the
+ * first minute past the planned length and 3 over after that.
+ */
+export function minutesLeft(ms: number): { minutes: number; state: "left" | "up" | "over" } {
+  if (ms > 0) return { minutes: Math.ceil(ms / 60_000), state: "left" };
   const over = Math.floor(-ms / 60_000);
-  return over === 0 ? "Time's up" : `${over} min over`;
+  return over === 0 ? { minutes: 0, state: "up" } : { minutes: over, state: "over" };
+}
+
+/** How far into the planned length the session is, 0 to 1 (overtime stays at 1). */
+export function sessionProgress(open: OpenSession, nowMs: number): number {
+  const planned = open.session.plannedMinutes * 60_000;
+  if (planned <= 0) return 1;
+  return Math.min(1, Math.max(0, liveFocusedMs(open, nowMs) / planned));
 }
 
 export const SESSION_PRESETS = [25, 50, 90, 120] as const;
