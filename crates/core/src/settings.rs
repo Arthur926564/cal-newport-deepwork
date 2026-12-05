@@ -1,0 +1,154 @@
+//! User preferences, stored one row per key so new keys need no migration.
+
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use ts_rs::TS;
+
+use crate::db::Db;
+use crate::repo::{self, entity, Meta};
+use crate::{Error, Result};
+
+entity! {
+    pub struct SettingRow in "settings" {
+        pub key: String,
+        pub value: String,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Settings {
+    /// Local hour at which a new day begins.
+    pub day_start_hour: u32,
+    /// ISO weekday, 1 = Monday.
+    pub week_starts_on: u8,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            day_start_hour: 4,
+            week_starts_on: 1,
+        }
+    }
+}
+
+impl Settings {
+    pub fn validate(&self) -> Result<()> {
+        if self.day_start_hour > 12 {
+            return Err(Error::invalid(
+                "The day must start between 00:00 and 12:00.",
+            ));
+        }
+        if !(1..=7).contains(&self.week_starts_on) {
+            return Err(Error::invalid("The week must start on a day from 1 to 7."));
+        }
+        Ok(())
+    }
+}
+
+fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
+    match serde_json::to_value(settings)? {
+        Value::Object(map) => Ok(map),
+        _ => Err(Error::invalid("settings must serialise to an object")),
+    }
+}
+
+/// Stored values over defaults. Unknown or malformed rows are ignored, never fatal.
+pub fn load(conn: &Connection) -> Result<Settings> {
+    let mut map = as_map(&Settings::default())?;
+    for row in repo::find::<SettingRow>(conn, "", &[])? {
+        if !map.contains_key(&row.key) {
+            continue;
+        }
+        let mut candidate = map.clone();
+        candidate.insert(row.key, serde_json::from_str(&row.value)?);
+        if serde_json::from_value::<Settings>(Value::Object(candidate.clone())).is_ok() {
+            map = candidate;
+        }
+    }
+    Ok(serde_json::from_value(Value::Object(map))?)
+}
+
+pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
+    settings.validate()?;
+    db.transaction(|conn| {
+        let current = as_map(&load(conn)?)?;
+        for (key, value) in as_map(settings)? {
+            if current.get(&key) == Some(&value) {
+                continue;
+            }
+            let value = value.to_string();
+            match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
+                Some(mut row) => {
+                    row.value = value;
+                    repo::update(conn, &mut row, now)?;
+                }
+                None => repo::insert(
+                    conn,
+                    &SettingRow {
+                        meta: Meta::new(now),
+                        key,
+                        value,
+                    },
+                )?,
+            }
+        }
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_then_round_trip() {
+        let mut db = Db::open_in_memory().unwrap();
+        assert_eq!(load(db.conn()).unwrap(), Settings::default());
+
+        let wanted = Settings {
+            day_start_hour: 6,
+            week_starts_on: 7,
+        };
+        save(&mut db, &wanted, 10).unwrap();
+        assert_eq!(load(db.conn()).unwrap(), wanted);
+    }
+
+    #[test]
+    fn only_changed_keys_are_written() {
+        let mut db = Db::open_in_memory().unwrap();
+        let s = Settings {
+            day_start_hour: 6,
+            ..Settings::default()
+        };
+        save(&mut db, &s, 10).unwrap();
+        save(&mut db, &s, 20).unwrap();
+        let rows = repo::find::<SettingRow>(db.conn(), "", &[]).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].meta.updated_at, 10);
+    }
+
+    #[test]
+    fn invalid_values_are_rejected_and_bad_rows_ignored() {
+        let mut db = Db::open_in_memory().unwrap();
+        let bad = Settings {
+            day_start_hour: 20,
+            ..Settings::default()
+        };
+        assert!(save(&mut db, &bad, 1).is_err());
+
+        repo::insert(
+            db.conn(),
+            &SettingRow {
+                meta: Meta::new(1),
+                key: "dayStartHour".into(),
+                value: "\"noon\"".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(load(db.conn()).unwrap(), Settings::default());
+    }
+}

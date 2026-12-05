@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+.devroot/
+src-tauri/gen/
+*.db
+*.db-*
+.env
+.env.*
+artifacts/

@@ -1,0 +1,19 @@
+[package]
+name = "deepwork-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite_migration = "2.9.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+ts-rs = "12.0.1"
+uuid = { version = "1.29.3", features = ["v7"] }
+
+[dev-dependencies]
+chrono-tz = "0.10.4"
+tempfile = "3.27.0"

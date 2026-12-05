@@ -1,0 +1,7 @@
+dist
+target
+.devroot
+src-tauri/gen
+src/bindings
+package-lock.json
+Cargo.lock

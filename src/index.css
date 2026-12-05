@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/300.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
+/*
+ * Depth metaphor: cool paper at the surface, petrol ink for anything "deep".
+ * Block kinds and the heatmap reuse these so colour always means the same thing.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-wash: var(--wash);
+  --color-shallow: var(--shallow);
+  --color-rest: var(--rest);
+  --color-admin: var(--admin);
+  --color-alert: var(--alert);
+  --color-abyss: #0b2433;
+  --color-foam: #d7e8ee;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #edf1f2;
+  --sheet: #f9fbfb;
+  --ink: #152732;
+  --muted: #566a76;
+  --rule: #d2dbde;
+  --deep: #1c5273;
+  --on-deep: #f4fafc;
+  --wash: #dde9ee;
+  --shallow: #8fb2bf;
+  --rest: #a9c09a;
+  --admin: #cbb58d;
+  --alert: #a3402d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101a21;
+    --sheet: #17242d;
+    --ink: #dbe6ea;
+    --muted: #8ea3ae;
+    --rule: #2a3b46;
+    --deep: #6fb0cf;
+    --on-deep: #07161f;
+    --wash: #1d3340;
+    --shallow: #4c7482;
+    --rest: #5f7a55;
+    --admin: #8a7650;
+    --alert: #e08a74;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-paper text-ink font-sans text-[15px] leading-normal antialiased;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  input,
+  textarea {
+    user-select: text;
+  }
+  :focus-visible {
+    outline: 2px solid var(--deep);
+    outline-offset: 2px;
+  }
+  h1 {
+    @apply text-2xl font-light tracking-tight;
+  }
+  h2 {
+    @apply text-base font-semibold;
+  }
+}
+
+@layer components {
+  .field {
+    @apply bg-sheet border-rule w-full rounded-md border px-3 py-2;
+  }
+  .btn {
+    @apply border-rule bg-sheet inline-flex cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 font-medium;
+  }
+  .btn:hover:not(:disabled) {
+    @apply border-deep;
+  }
+  .btn:disabled {
+    @apply cursor-default opacity-50;
+  }
+  .btn-primary {
+    @apply border-deep bg-deep text-on-deep;
+  }
+  .btn-danger {
+    @apply text-alert;
+  }
+  kbd {
+    @apply border-rule text-muted rounded border px-1.5 text-xs;
+    font-family: inherit;
+  }
+}

@@ -1,0 +1,119 @@
+# PLAN
+
+Status: `[ ]` todo · `[x]` done (tests + lint + typecheck + build + run-verified, committed).
+
+## Definition of done (every milestone)
+
+1. `make check` green (prettier, eslint, tsc, vitest, rustfmt, clippy `-D warnings`, cargo test).
+2. `make build` produces the app binary.
+3. The feature is exercised in the real app (headless Xvfb + WebDriver, `make e2e`).
+4. Committed on `feat/deep-work`; ticked here with a short note.
+
+## M1 — Scaffold `[x]`
+
+Built: core crate (migrations, `entity!` repository, settings, day/week time logic), Tauri
+shell, React shell with digit-key navigation, e2e harness (Xvfb + WebDriver) proving a
+setting survives restart.
+
+Tasks
+
+- Cargo workspace: `crates/core` (domain, storage, services; no Tauri) + `src-tauri` (shell).
+- React + TS + Vite + Tailwind frontend; typed IPC (Rust types exported to TS).
+- SQLite with versioned migrations; generic repository (UUID, created/updated/deleted_at).
+- Settings entity end-to-end as the proof of the stack.
+- `make check`, `make build`, `make e2e`; unprivileged WebKitGTK dev root.
+
+Acceptance
+
+- App launches, creates the DB in the data dir, shows the shell with keyboard navigation.
+- A setting changed in the UI survives a restart.
+- Migrations are tested (fresh DB, re-open is a no-op); every table has the sync columns (tested).
+
+## M2 — Deep sessions `[ ]`
+
+Tasks
+
+- Session entity: intention, location, rules, planned minutes; state machine
+  running ⇄ paused → completed | abandoned. Pauses stored as rows.
+- End-of-session log: actual minutes, quality 1–5, accomplished, distractions.
+- Recovery: a session left open by a crash is surfaced, never silently counted.
+- Tray: remaining time, start/pause/stop. Session-end notification.
+- Global hotkeys: start, log distraction, open app. CLI equivalents for Wayland.
+
+Acceptance
+
+- Start → pause → resume → end → log works; paused time is not counted.
+- Abandoned sessions are stored with their real focused time and flagged.
+- Only one session can be open at a time (enforced by the DB).
+- Tray shows remaining time and can start/stop.
+
+## M3 — Scoreboard `[ ]`
+
+Tasks
+
+- One wildly important goal (history kept) + weekly deep-hours target (per-week snapshot).
+- Pure functions: day attribution, week boundaries (configurable first day), totals, streak, heatmap.
+- UI: today, week vs target, per-day bars, streak, 12-week heatmap.
+
+Acceptance
+
+- Only logged deep minutes count. DST and week-boundary cases unit-tested.
+- Changing the target does not rewrite past weeks.
+
+## M4 — Time-block planner `[ ]`
+
+Tasks
+
+- Day plan with immutable revisions; blocks deep/shallow/break/admin.
+- Vertical timeline: create, move, resize, edit by mouse and keyboard.
+- "Re-plan from now": past blocks locked, straddling block split, remainder redrawn.
+- Start a deep block → session pre-filled with its intention, linked to the block.
+
+Acceptance
+
+- Re-plan rules are pure and tested; every revision is retained and browsable.
+- Re-plan count visible for the day and week.
+
+## M5 — Shutdown ritual + weekly review `[ ]`
+
+Tasks
+
+- Editable checklist; per-day ticks; "Shutdown complete" records time.
+- Calm "done" state until morning (configurable day-start hour), with an explicit way out.
+- Scheduled shutdown-time and weekly-review notifications.
+- Guided weekly review: hours vs target, best/worst sessions, distraction patterns,
+  next target, plan next week's deep blocks.
+
+Acceptance
+
+- Shutdown state survives restart and lifts next morning (tested with injected clock).
+- Review day configurable; completed reviews browsable.
+
+## M6 — Distraction control `[ ]`
+
+Tasks
+
+- `docs/blocking-research.md`; choice recorded in DECISIONS.md.
+- `Blocker` trait: dry-run + real Linux implementation. Privileged install = manual command.
+- Blocklists (sites, apps); active during deep sessions; scheduled "internet" windows.
+- Crash safety: lease/heartbeat so blocks expire without the app; cleanup on startup.
+- Distraction tally via hotkey during a session.
+
+Acceptance
+
+- Policy (what is blocked when) is pure and tested.
+- Killing the app with SIGKILL during a session leaves nothing blocked after restart / lease expiry.
+- No system file is modified by dev or tests.
+
+## M7 — Export/import, settings, polish, packaging `[ ]`
+
+Tasks
+
+- JSON export/import (lossless, round-trip tested), CSV export per table.
+- Settings screen; keyboard help; visual polish; empty states.
+- Arch package (PKGBUILD) + release binary; README with screenshots.
+
+Acceptance
+
+- export → wipe → import → export yields identical data.
+- `make package` produces an installable artifact for Arch.
