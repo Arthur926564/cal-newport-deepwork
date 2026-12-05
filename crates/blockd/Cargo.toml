@@ -1,0 +1,13 @@
+[package]
+name = "deepwork-blockd"
+description = "Root helper that blocks sites in /etc/hosts under a lease"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+deepwork-blockproto = { path = "../blockproto" }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

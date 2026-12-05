@@ -336,3 +336,50 @@ pub fn plan_remove_block(
     touched(&app, "plan");
     Ok(())
 }
+
+use deepwork_core::blocking::{self, BlockEntry, Enforcement, EntryKind};
+
+#[tauri::command]
+pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
+    Ok(state.blocker().status())
+}
+
+#[tauri::command]
+pub fn blocklist_list(state: State<'_, AppState>) -> CommandResult<Vec<BlockEntry>> {
+    Ok(blocking::list(&state.db())?)
+}
+
+#[tauri::command]
+pub fn blocklist_add(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    kind: EntryKind,
+    value: String,
+) -> CommandResult<BlockEntry> {
+    let entry = blocking::add(&mut state.db(), kind, &value, now_ms())?;
+    touched(&app, "blocking");
+    Ok(entry)
+}
+
+#[tauri::command]
+pub fn blocklist_set_enabled(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> CommandResult<()> {
+    blocking::set_enabled(&mut state.db(), &id, enabled, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn blocklist_remove(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    blocking::remove(&mut state.db(), &id, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}

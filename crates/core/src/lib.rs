@@ -1,5 +1,6 @@
 //! Domain logic and storage for Deep Work. No UI or Tauri dependencies.
 
+pub mod blocking;
 pub mod db;
 pub mod error;
 pub mod planner;

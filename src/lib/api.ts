@@ -1,7 +1,10 @@
 // The only module that talks to the backend.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { BlockEntry } from "../bindings/BlockEntry";
 import type { DayPlan } from "../bindings/DayPlan";
+import type { Enforcement } from "../bindings/Enforcement";
+import type { EntryKind } from "../bindings/EntryKind";
 import type { Draft } from "../bindings/Draft";
 import type { Goal } from "../bindings/Goal";
 import type { ItemText } from "../bindings/ItemText";
@@ -37,6 +40,7 @@ export type ChangeTopic =
   | "plan"
   | "shutdown"
   | "review"
+  | "blocking"
   | "focus-start"
   | "focus-end";
 
@@ -81,6 +85,13 @@ export const api = {
   review: () => invoke<ReviewData>("review_load"),
   saveReview: (input: ReviewInput, complete: boolean) =>
     invoke<WeeklyReview>("review_save", { input, complete }),
+  blockingStatus: () => invoke<Enforcement | null>("blocking_status"),
+  blocklist: () => invoke<BlockEntry[]>("blocklist_list"),
+  addBlockEntry: (kind: EntryKind, value: string) =>
+    invoke<BlockEntry>("blocklist_add", { kind, value }),
+  setBlockEntryEnabled: (id: string, enabled: boolean) =>
+    invoke<null>("blocklist_set_enabled", { id, enabled }),
+  removeBlockEntry: (id: string) => invoke<null>("blocklist_remove", { id }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

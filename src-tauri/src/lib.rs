@@ -1,4 +1,5 @@
 mod actions;
+mod blocker;
 mod commands;
 mod events;
 mod hotkeys;
@@ -77,7 +78,20 @@ pub fn run() {
             commands::shutdown_set_items,
             commands::review_load,
             commands::review_save,
+            commands::blocking_status,
+            commands::blocklist_list,
+            commands::blocklist_add,
+            commands::blocklist_set_enabled,
+            commands::blocklist_remove,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Deep Work");
+        .build(tauri::generate_context!())
+        .expect("error while building Deep Work")
+        .run(|app, event| {
+            // Never leave sites blocked behind us (the helper's lease is the backstop).
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<state::AppState>() {
+                    state.blocker().shutdown();
+                }
+            }
+        });
 }

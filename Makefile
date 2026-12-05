@@ -27,6 +27,7 @@ fmt:
 
 build:
 	$(D) npx tauri build --no-bundle
+	cargo build --release --quiet -p deepwork-blockd
 
 dev:
 	$(D) npx tauri dev

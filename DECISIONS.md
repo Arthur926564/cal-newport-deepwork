@@ -137,6 +137,28 @@ block the first save just created.
   week onward). Planning blocks for next week writes into the planner.
 - Best session: highest quality, then most minutes. Worst ("hardest"): the reverse.
 
+## D18 — Distraction control: hosts helper with a lease, SIGTERM for apps (2026-12-05)
+
+Full research and trade-offs: `docs/blocking-research.md`. Summary:
+
+- **Sites:** `/etc/hosts`, written only by `deepwork-blockd`, a small std-only root daemon
+  (crates/blockd). It listens on a `0600` socket owned by your UID, accepts only validated
+  host names mapped to `0.0.0.0`/`::`, edits only its own marked section, and **drops the
+  block when the lease (90 s) is not renewed**. It also clears at start (boot) and on stop.
+  The app renews every 30 s, clears on startup and on exit.
+- **Apps:** SIGTERM to processes of your UID whose `comm`/exe name matches, every 2 s while
+  blocking. Never PID 1, never itself.
+- **When:** during an open session (running, or paused by you; not when "interrupted"), and
+  when scheduled internet blocks are on, inside their hours, outside the allowed windows,
+  before shutdown.
+- **Interfaces:** `SiteBlocker` and `AppStopper` in `src-tauri/src/blocker.rs`, each with a
+  dry-run implementation that logs JSON lines. `e2e/run.sh` forces dry-run, so tests never
+  touch `/etc/hosts` or real processes. The real daemon is tested unprivileged against a
+  temporary hosts file, including SIGKILL of the app: the lease clears the block by itself.
+- The distraction tally (hotkey, CLI, in-session `D`) was built in M2.
+- Installation is a manual sudo step (`packaging/README-blockd.md`). Until then the app
+  says "helper not installed" and blocks apps only.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -156,3 +178,9 @@ block the first save just created.
   "morning" hour. Say if you want a distinct wake-up time.
 - **Q10.** Defaults: shutdown reminder 17:30, weekly review Friday 15:00. Change them in
   Settings; leave a time empty to turn a reminder off.
+- **Q11.** Blocking stays on while a session is paused (a pause is not a break from the
+  rules). Say if a pause should lift it.
+- **Q12.** Blocked apps are closed (SIGTERM), not hidden. Hiding via `hyprctl` is possible
+  but Hyprland-only, and hidden apps still notify.
+- **Q13.** Install the helper when you're ready (needs sudo, see packaging/README-blockd.md).
+  I didn't install it: it needs root and modifies /etc/hosts.

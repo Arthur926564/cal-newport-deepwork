@@ -2,11 +2,14 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use deepwork_core::db::Db;
+
+use crate::blocker::Engine;
 use tauri::{AppHandle, Manager};
 
 pub struct AppState {
     db: Mutex<Db>,
     pub data_dir: PathBuf,
+    blocker: Mutex<Engine>,
 }
 
 impl AppState {
@@ -18,10 +21,17 @@ impl AppState {
         };
         std::fs::create_dir_all(&data_dir)?;
         let db = Db::open(&data_dir.join("deepwork.db"))?;
+        let mut blocker = Engine::from_env();
+        blocker.startup();
         Ok(Self {
             db: Mutex::new(db),
             data_dir,
+            blocker: Mutex::new(blocker),
         })
+    }
+
+    pub fn blocker(&self) -> MutexGuard<'_, Engine> {
+        self.blocker.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     pub fn db(&self) -> MutexGuard<'_, Db> {

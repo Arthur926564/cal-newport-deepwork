@@ -63,6 +63,12 @@ pub fn step(app: &AppHandle) {
             ),
         }
     }
+    // Blocking follows the session and the internet schedule, re-evaluated every tick.
+    let plan = deepwork_core::blocking::evaluate(&state.db(), now_ms(), &tz());
+    match plan {
+        Ok(plan) => state.blocker().sync(plan, now_ms()),
+        Err(e) => eprintln!("blocking evaluation failed: {e}"),
+    }
     if tick.interrupted || tick.target_reached {
         events::changed(app, "sessions");
     }

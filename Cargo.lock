@@ -744,7 +744,9 @@ name = "deepwork"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "deepwork-blockproto",
  "deepwork-core",
+ "libc",
  "serde",
  "serde_json",
  "tauri",
@@ -755,11 +757,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "deepwork-blockd"
+version = "0.1.0"
+dependencies = [
+ "deepwork-blockproto",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "deepwork-blockproto"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "deepwork-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "deepwork-blockproto",
  "rusqlite",
  "rusqlite_migration",
  "serde",

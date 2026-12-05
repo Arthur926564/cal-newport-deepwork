@@ -4,6 +4,7 @@ import { useChanged } from "./lib/useChanged";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
 import { useShutdown } from "./lib/useShutdown";
+import { BlockingView } from "./views/BlockingView";
 import { Focus } from "./views/Focus";
 import { ReviewView } from "./views/ReviewView";
 import { ShutdownView } from "./views/ShutdownView";
@@ -103,6 +104,7 @@ export function App() {
           />
         )}
         {view === "review" && <ReviewView />}
+        {view === "blocking" && <BlockingView />}
         {view === "settings" && <SettingsView />}
       </main>
     </div>

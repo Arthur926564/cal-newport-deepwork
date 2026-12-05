@@ -21,4 +21,5 @@ env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
   XDG_RUNTIME_DIR="$tmp/runtime" XDG_DATA_HOME="$tmp/data" \
   XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
   WEBKIT_DISABLE_DMABUF_RENDERER=1 E2E_TMP="$tmp" NO_AT_BRIDGE=1 \
+  DEEPWORK_BLOCKER="dry-run:$tmp/blocker.jsonl" \
   dbus-run-session --config-file=e2e/dbus.conf -- node --test --test-concurrency=1 --test-reporter=spec "${files[@]}"

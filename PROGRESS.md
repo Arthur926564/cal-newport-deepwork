@@ -10,10 +10,12 @@
 - **M4 Planner**: timeline with mouse and keyboard editing, re-plan revisions, sessions from
   blocks (D15, D16).
 - **M5 Rituals**: shutdown checklist, calm state, reminders, guided weekly review (D17).
+- **M6 Blocking**: sites via a lease-based hosts helper, apps via SIGTERM, scheduled internet
+  blocks, all crash-safe and dry-run tested (D18, docs/blocking-research.md).
 
 ## Next
 
-- M6 Distraction control (blocking).
+- M7 Export/import, settings, polish, packaging, README.
 
 ## You need to do
 
@@ -25,10 +27,11 @@
   bind = CTRL ALT, O, exec, deepwork --show
   ```
   (use the full path to `target/release/deepwork` until it is installed)
+- To block sites, install the helper once (sudo): `packaging/README-blockd.md`.
 
 ## Open questions
 
-- Q1 to Q10 under "Open questions for me" in DECISIONS.md.
+- Q1 to Q13 under "Open questions for me" in DECISIONS.md.
 
 ## Known bugs
 

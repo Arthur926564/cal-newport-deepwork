@@ -36,6 +36,51 @@ pub struct Settings {
     pub review_weekday: u8,
     /// "HH:MM" on the review day for the reminder; empty turns it off.
     pub review_time: String,
+    /// Scheduled internet blocks: outside the allowed windows, the blocklist applies.
+    pub internet_blocks: InternetSchedule,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct InternetSchedule {
+    pub enabled: bool,
+    /// ISO weekdays the schedule applies on, 1 = Monday.
+    pub days: Vec<u8>,
+    /// The part of the day the schedule covers, "HH:MM".
+    pub from: String,
+    pub to: String,
+    /// When distractions are allowed.
+    pub allowed: Vec<TimeRange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TimeRange {
+    pub start: String,
+    pub end: String,
+}
+
+impl Default for InternetSchedule {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            days: vec![1, 2, 3, 4, 5],
+            from: "08:00".into(),
+            to: "18:00".into(),
+            allowed: vec![
+                TimeRange {
+                    start: "12:30".into(),
+                    end: "13:00".into(),
+                },
+                TimeRange {
+                    start: "16:30".into(),
+                    end: "17:00".into(),
+                },
+            ],
+        }
+    }
 }
 
 impl Default for Settings {
@@ -50,6 +95,7 @@ impl Default for Settings {
             shutdown_time: "17:30".into(),
             review_weekday: 5,
             review_time: "15:00".into(),
+            internet_blocks: InternetSchedule::default(),
         }
     }
 }
@@ -71,6 +117,20 @@ impl Settings {
             if !t.is_empty() && parse_hhmm(t).is_none() {
                 return Err(Error::invalid(format!("\"{t}\" is not a time like 17:30.")));
             }
+        }
+        let ib = &self.internet_blocks;
+        let range = |a: &str, b: &str| match (parse_hhmm(a), parse_hhmm(b)) {
+            (Some(x), Some(y)) if x < y => Ok(()),
+            _ => Err(Error::invalid(format!(
+                "{a}–{b} is not a valid time range."
+            ))),
+        };
+        range(&ib.from, &ib.to)?;
+        for w in &ib.allowed {
+            range(&w.start, &w.end)?;
+        }
+        if ib.days.iter().any(|d| !(1..=7).contains(d)) {
+            return Err(Error::invalid("Internet block days must be from 1 to 7."));
         }
         if !(1..=7).contains(&self.review_weekday) {
             return Err(Error::invalid("The review day must be from 1 to 7."));

@@ -1,0 +1,32 @@
+[Unit]
+Description=Deep Work site blocker (manages a section of /etc/hosts under a lease)
+Documentation=file:///usr/share/doc/deepwork/blocking-research.md
+After=local-fs.target
+
+[Service]
+Type=simple
+# @UID@ is replaced at install time by the UID allowed to use the socket.
+ExecStart=/usr/local/bin/deepwork-blockd --allow-uid @UID@
+# Whatever happens to the daemon, stopping it removes the block.
+ExecStopPost=/usr/local/bin/deepwork-blockd --clear
+Restart=always
+RestartSec=2
+RuntimeDirectory=deepwork-blockd
+RuntimeDirectoryMode=0755
+# Least privilege: it may write /etc/hosts and its socket directory, nothing else.
+ProtectSystem=strict
+ReadWritePaths=/etc/hosts
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+
+[Install]
+WantedBy=multi-user.target

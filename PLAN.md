@@ -111,7 +111,13 @@ Acceptance
 - Shutdown state survives restart and lifts next morning (tested with injected clock).
 - Review day configurable; completed reviews browsable.
 
-## M6 — Distraction control `[ ]`
+## M6 — Distraction control `[x]`
+
+Built: research doc, `deepwork-blockd` (hosts helper with lease, strict validation,
+clear on start/stop, systemd unit with hardening), shared protocol crate, pure blocking
+policy (sessions and scheduled internet blocks), blocklist editor and live status, app
+stopping by process name, dry-run implementations. e2e: dry-run flow through the UI, and the
+real helper against a temp hosts file surviving a SIGKILL of the app.
 
 Tasks
 

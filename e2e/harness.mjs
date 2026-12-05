@@ -1,6 +1,13 @@
 // Minimal W3C WebDriver client driving the real app through tauri-driver.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -32,6 +39,21 @@ export const runCli = (dataDir, ...args) =>
     timeout: 10_000,
     stdio: "ignore",
   });
+
+/** PID of the app instance using `dataDir` (found through /proc, like `pgrep`). */
+export function appPid(dataDir) {
+  for (const entry of readdirSync("/proc")) {
+    if (!/^\d+$/.test(entry)) continue;
+    try {
+      const environ = readFileSync(`/proc/${entry}/environ`, "latin1").split("\0");
+      const exe = readlinkSync(`/proc/${entry}/exe`);
+      if (exe === BINARY && environ.includes(`DEEPWORK_DATA_DIR=${dataDir}`)) return Number(entry);
+    } catch {
+      // Process gone or not ours.
+    }
+  }
+  return undefined;
+}
 
 /** Press keys on the X server, outside the webview, as a real keyboard would. */
 export const xkey = (...keys) =>
