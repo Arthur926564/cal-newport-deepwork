@@ -13,10 +13,13 @@ test("shell renders, keyboard navigates, settings survive a restart", async () =
     await app.screenshot("m1-focus");
 
     // Focus starts in the intention field: Escape leaves it, then a bare digit navigates.
-    await app.press("2");
-    assert.equal(await app.value("textarea[name=intention]"), "2");
+    const settingsKey = await app.execute(
+      "return document.querySelector('[data-view=settings] kbd').textContent",
+    );
+    await app.press(settingsKey);
+    assert.equal(await app.value("textarea[name=intention]"), settingsKey);
     await app.press("Escape");
-    await app.press("2");
+    await app.press(settingsKey);
     await app.waitForText("Settings", "h1");
     await app.select("select[name=dayStartHour]", "6");
     await app.select("select[name=weekStartsOn]", "7");
@@ -28,8 +31,11 @@ test("shell renders, keyboard navigates, settings survive a restart", async () =
   }
 
   app = await launch({ dataDir });
+  const settingsKey = await app.execute(
+    "return document.querySelector('[data-view=settings] kbd').textContent",
+  );
   try {
-    await app.press("Alt", "2");
+    await app.press("Alt", settingsKey);
     assert.equal(await app.value("select[name=dayStartHour]"), "6");
     assert.equal(await app.value("select[name=weekStartsOn]"), "7");
     await app.waitForText(dataDir);

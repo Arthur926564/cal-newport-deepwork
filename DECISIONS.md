@@ -80,6 +80,21 @@ button quits as normal.
 tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events through XTEST
 (via ctypes, no new dependency) to exercise the global shortcuts.
 
+## D14 — Scoreboard rules (2026-12-05)
+
+- **What counts:** the sum of `logged_minutes`, attributed to the day the session started.
+  Unlogged sessions count zero. Abandoned sessions count whatever you logged for them,
+  because the log is your honest claim (Q5).
+- **Streak = consecutive weeks on target**, not days: the weekly target is the lead measure,
+  and a daily streak would punish rest days (Newport's shutdown is part of the method). The
+  current week extends the streak once met and never breaks it before it is over.
+- **Targets are per week, carried forward.** Changing it writes a row for the current week
+  only. The first time a target is set, earlier weeks with logged data are pinned to the
+  default (10 h) so a new target cannot rewrite history.
+- **Heatmap levels** are relative to an even share of the weekly target over 5 days
+  (<25 %, <50 %, <100 %, ≥100 %). Single-hue sequential ramp, table view for accessibility.
+- **Goal history:** a new goal ends the previous one (kept, with `ended_on`).
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -88,3 +103,6 @@ tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events t
 - **Q3.** Default session length is 90 min, and presets are 25/50/90/120. Change it in Settings.
 - **Q4.** Distraction log: the hotkey only tallies (no note), to stay one keystroke. Notes go
   in the end-of-session log. A note prompt would cost a context switch.
+- **Q5.** Should abandoned sessions count towards the score at all? I count their logged
+  minutes, which you can set to 0. Excluding them outright is a one-line change.
+- **Q6.** Default weekly target is 10 h until you set one.

@@ -26,6 +26,11 @@
   --color-rest: var(--rest);
   --color-admin: var(--admin);
   --color-alert: var(--alert);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
   --color-abyss: #0b2433;
   --color-foam: #d7e8ee;
 }
@@ -44,6 +49,12 @@
   --rest: #a9c09a;
   --admin: #cbb58d;
   --alert: #a3402d;
+  /* Sequential ramp for logged deep time: one hue, light to dark. */
+  --heat-0: #dfe7ea;
+  --heat-1: #b3d0dc;
+  --heat-2: #78a9c0;
+  --heat-3: #3d7798;
+  --heat-4: #164867;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -60,6 +71,11 @@
     --rest: #5f7a55;
     --admin: #8a7650;
     --alert: #e08a74;
+    --heat-0: #1c2a33;
+    --heat-1: #21495c;
+    --heat-2: #2c6d8b;
+    --heat-3: #4f9cc0;
+    --heat-4: #9fd2e8;
   }
 }
 

@@ -60,6 +60,10 @@ pub fn run() {
             commands::session_recent,
             commands::session_delete,
             commands::distraction_record,
+            commands::scoreboard_load,
+            commands::goal_set,
+            commands::goal_history,
+            commands::target_set,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Deep Work");

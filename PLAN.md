@@ -53,7 +53,12 @@ Acceptance
 - Only one session can be open at a time (enforced by the DB).
 - Tray shows remaining time and can start/stop.
 
-## M3 — Scoreboard `[ ]`
+## M3 — Scoreboard `[x]`
+
+Built: goals (with history) and per-week targets, pure scoring module (week totals,
+carry-forward targets, week streak, heat levels), scoreboard screen with goal hero,
+week bars vs target, stats and 12-week heatmap with tooltips and table view. e2e seeds 12
+weeks of data and verifies totals, streak stability when the target changes, and the heatmap.
 
 Tasks
 

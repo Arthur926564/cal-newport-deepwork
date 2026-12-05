@@ -1,6 +1,9 @@
 // The only module that talks to the backend.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { Goal } from "../bindings/Goal";
+import type { Scoreboard } from "../bindings/Scoreboard";
+import type { WeekTarget } from "../bindings/WeekTarget";
 import type { EndedSession } from "../bindings/EndedSession";
 import type { NewSession } from "../bindings/NewSession";
 import type { OpenSession } from "../bindings/OpenSession";
@@ -19,7 +22,7 @@ export interface SavedSettings {
 }
 
 /** Topics the backend emits after writes, plus UI requests coming from the tray or CLI. */
-export type ChangeTopic = "sessions" | "settings" | "focus-start" | "focus-end";
+export type ChangeTopic = "sessions" | "settings" | "scoreboard" | "focus-start" | "focus-end";
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
@@ -36,6 +39,12 @@ export const api = {
   recentSessions: (limit: number) => invoke<Session[]>("session_recent", { limit }),
   deleteSession: (id: string) => invoke<null>("session_delete", { id }),
   recordDistraction: (note = "") => invoke<null>("distraction_record", { note }),
+
+  scoreboard: () => invoke<Scoreboard>("scoreboard_load"),
+  setGoal: (statement: string) => invoke<Goal>("goal_set", { statement }),
+  goalHistory: () => invoke<Goal[]>("goal_history"),
+  setTarget: (minutes: number, weekOf?: string) =>
+    invoke<WeekTarget>("target_set", { minutes, weekOf: weekOf ?? null }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

@@ -3,6 +3,7 @@ import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
 import { useChanged } from "./lib/useChanged";
 import { useSessionState } from "./lib/useSessionState";
 import { Focus } from "./views/Focus";
+import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
 
 export function App() {
@@ -70,6 +71,7 @@ export function App() {
             }}
           />
         )}
+        {view === "scoreboard" && <ScoreboardView />}
         {view === "settings" && <SettingsView />}
       </main>
     </div>

@@ -162,6 +162,23 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
       ];
       await call("POST", `${s}/actions`, { actions: [{ type: "key", id: "kb", actions }] });
     },
+    hover: async (css) => {
+      const id = await find(css);
+      await execute(
+        "document.querySelector(arguments[0]).scrollIntoView({ block: 'center' })",
+        css,
+      );
+      await call("POST", `${s}/actions`, {
+        actions: [
+          {
+            type: "pointer",
+            id: "mouse",
+            parameters: { pointerType: "mouse" },
+            actions: [{ type: "pointerMove", duration: 0, origin: { [ELEMENT]: id }, x: 0, y: 0 }],
+          },
+        ],
+      });
+    },
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });
       await sleep(900); // Let the 700 ms depth transition finish.

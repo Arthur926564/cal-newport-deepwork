@@ -158,3 +158,45 @@ pub fn distraction_record(
     touched(&app, "sessions");
     Ok(())
 }
+
+use deepwork_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
+
+#[tauri::command]
+pub fn scoreboard_load(state: State<'_, AppState>) -> CommandResult<Scoreboard> {
+    Ok(scoreboard::load(&state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn goal_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    statement: String,
+) -> CommandResult<Goal> {
+    let goal = scoreboard::set_goal(&mut state.db(), &statement, now_ms(), &tz())?;
+    touched(&app, "scoreboard");
+    Ok(goal)
+}
+
+#[tauri::command]
+pub fn goal_history(state: State<'_, AppState>) -> CommandResult<Vec<Goal>> {
+    Ok(scoreboard::goal_history(&state.db())?)
+}
+
+/// `week_of` is any date (YYYY-MM-DD) in the week to change; omitted means this week.
+#[tauri::command]
+pub fn target_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    minutes: i64,
+    week_of: Option<String>,
+) -> CommandResult<WeekTarget> {
+    let week_of = week_of
+        .map(|d| {
+            d.parse()
+                .map_err(|_| deepwork_core::Error::invalid("Invalid date."))
+        })
+        .transpose()?;
+    let target = scoreboard::set_target(&mut state.db(), minutes, week_of, now_ms(), &tz())?;
+    touched(&app, "scoreboard");
+    Ok(target)
+}
