@@ -1,6 +1,7 @@
 // The only module that talks to the backend.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { BlockEntry } from "../bindings/BlockEntry";
 import type { DayPlan } from "../bindings/DayPlan";
 import type { Enforcement } from "../bindings/Enforcement";
@@ -43,6 +44,7 @@ export type ChangeTopic =
   | "shutdown"
   | "review"
   | "blocking"
+  | "mini"
   | "focus-start"
   | "focus-end";
 
@@ -98,6 +100,11 @@ export const api = {
   exportCsv: () => invoke<string>("data_export_csv"),
   importJson: (content: string) =>
     invoke<{ rows: number; backup: string }>("data_import_json", { content }),
+  /** Which window this page runs in: "main" or "mini". */
+  windowLabel: () => getCurrentWindow().label,
+  toggleMini: () => invoke<boolean>("mini_toggle"),
+  miniVisible: () => invoke<boolean>("mini_visible"),
+  showMain: () => invoke<null>("show_main"),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

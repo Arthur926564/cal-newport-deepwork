@@ -9,6 +9,7 @@ export interface SessionControls {
   toggle: () => Promise<unknown>;
   end: (abandoned: boolean) => Promise<unknown>;
   distraction: () => Promise<unknown>;
+  mini: () => Promise<unknown>;
 }
 
 export function RunningSession({
@@ -51,6 +52,7 @@ export function RunningSession({
       } else if (key === " ") run(controls.toggle());
       else if (key === "d") run(controls.distraction());
       else if (key === "e") setEnding(true);
+      else if (key === "m") run(controls.mini());
       else return;
       e.preventDefault();
     };
@@ -132,6 +134,14 @@ export function RunningSession({
             </button>
             <button type="button" className="btn" onClick={() => setEnding(true)}>
               End <kbd>E</kbd>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              title="A small timer that stays with you in other windows"
+              onClick={() => run(controls.mini())}
+            >
+              Mini window <kbd>M</kbd>
             </button>
           </div>
         )}

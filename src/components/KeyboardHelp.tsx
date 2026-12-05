@@ -17,6 +17,7 @@ const GROUPS: [string, [string, string][]][] = [
       ["Space", "Pause or resume"],
       ["D", "Log an urge you resisted"],
       ["E", "End the session (then Enter, A or Esc)"],
+      ["M", "Show or hide the mini window"],
     ],
   ],
   [

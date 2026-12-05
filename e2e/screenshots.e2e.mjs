@@ -130,6 +130,11 @@ test("README screenshots", async () => {
     await app.press("d");
     await new Promise((r) => setTimeout(r, 2500));
     await app.screenshot("session");
+    await app.invoke("mini_toggle");
+    await app.switchTo("mini");
+    await app.waitForText("min", "[data-testid=mini-time]");
+    await app.screenshot("mini");
+    await app.switchTo("main");
     await app.goTo("plan");
     await app.waitForText("In session", "[data-testid=session-chip]");
     await app.execute("document.querySelector('nav').dispatchEvent(new MouseEvent('mouseleave'))");

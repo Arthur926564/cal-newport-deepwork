@@ -29,4 +29,11 @@ export function formatMinutes(minutes: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
+/** Minutes only, for the mini window: "42 min", "1 min" in the last minute, "3 min over". */
+export function formatMinutesLeft(ms: number): string {
+  if (ms > 0) return `${Math.ceil(ms / 60_000)} min`;
+  const over = Math.floor(-ms / 60_000);
+  return over === 0 ? "Time's up" : `${over} min over`;
+}
+
 export const SESSION_PRESETS = [25, 50, 90, 120] as const;

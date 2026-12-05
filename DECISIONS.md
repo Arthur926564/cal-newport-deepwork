@@ -206,6 +206,20 @@ So you can use the installed app while it is being developed:
   appears in it when you are on another screen. A hairline under the timer shows progress.
 - Fields get a soft focus ring. Thin scrollbars, the logo mark beside the wordmark.
 
+## D22 — Mini window (2026-12-05)
+
+- A second Tauri window (`mini`, title "Deep Work mini"), created hidden at startup:
+  borderless, no taskbar entry, not focusable (clicking its buttons never takes keyboard
+  focus), asks for always-on-top and all workspaces. X11, macOS and Windows honour that;
+  Wayland compositors need a rule (README has the Hyprland Lua rule, validated with
+  `Hyprland --verify-config` on 0.57).
+- **When it shows** (`mini::should_show`, unit-tested): during a session, when the main
+  window isn't in front (hidden, minimised or unfocused). A manual toggle (`M`, tray,
+  `deepwork --mini`, closing it) wins until the session ends. Setting `miniWindow` turns the
+  automatic part off.
+- **Content:** intention, **minutes left only** (no seconds; refreshed every 15 s), Pause,
+  Urge, open. Dim (55 %) until hovered, on a solid deep-water background.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).

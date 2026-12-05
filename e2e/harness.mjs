@@ -176,6 +176,26 @@ export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINA
   const app = {
     dataDir,
     execute,
+    /** Call a backend command from the current window. */
+    invoke: (command, args = {}) =>
+      call("POST", `${s}/execute/async`, {
+        script: `const done = arguments[arguments.length - 1];
+          window.__TAURI_INTERNALS__.invoke(arguments[0], arguments[1]).then(done, (e) => done({ error: e }));`,
+        args: [command, args],
+      }),
+    /** Switch WebDriver to the window whose Tauri label is `label`. */
+    switchTo: async (label) => {
+      const handles = await call("GET", `${s}/window/handles`);
+      for (const handle of handles) {
+        await call("POST", `${s}/window`, { handle });
+        if (
+          (await execute("return window.__TAURI_INTERNALS__.metadata.currentWindow.label")) ===
+          label
+        )
+          return;
+      }
+      throw new Error(`no window labelled ${label} among ${handles.length}`);
+    },
     find,
     text: (css = "body") => execute("return document.querySelector(arguments[0])?.innerText", css),
     waitForText: (text, css = "body") =>

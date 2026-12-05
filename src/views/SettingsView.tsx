@@ -107,6 +107,26 @@ function SettingsForm({ initial }: { initial: Settings }) {
         </label>
       </fieldset>
 
+      <fieldset className="grid gap-3">
+        <legend className="mb-3 font-semibold">During a session</legend>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="miniWindow"
+            className="accent-deep mt-1 size-4"
+            checked={draft.miniWindow}
+            onChange={(e) => set({ miniWindow: e.target.checked })}
+          />
+          <span>
+            Show the mini window when you switch away
+            <span className="text-muted block text-sm">
+              A small timer with your intention and the minutes left. <kbd>M</kbd> or{" "}
+              <code>deepwork --mini</code> toggles it.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+
       <fieldset className="grid gap-5">
         <legend className="mb-1 font-semibold">Reminders</legend>
         <p className="text-muted text-sm">

@@ -16,7 +16,7 @@ can export at any time.
 | ![Planner](docs/screenshots/plan.png)                                                                                                                                                                                                                    | ![Scoreboard](docs/screenshots/scoreboard.png)                                                                                                                                                                                                                                                   |
 | **Scoreboard (4DX).** One wildly important goal, a weekly deep-hours target, logged hours per day, weeks on target in a row, and a 12-week heatmap. Only logged minutes count.                                                                           | **Shutdown and weekly review.** An editable end-of-day checklist ending with _Shutdown complete_, then a calm screen until morning. Each week, a guided review: hours against target, best and hardest sessions, distraction patterns, next week's target and deep blocks.                       |
 | ![Weekly review](docs/screenshots/weekly-review.png)                                                                                                                                                                                                     | ![Blocking](docs/screenshots/blocking.png)                                                                                                                                                                                                                                                       |
-| **Distraction control.** A blocklist of sites and apps, enforced during deep sessions and outside your scheduled internet windows. Crash-safe by design (below).                                                                                         | **Tray and shortcuts.** The tray shows the remaining time; start, pause and log an urge without opening the window.                                                                                                                                                                              |
+| **Distraction control.** A blocklist of sites and apps, enforced during deep sessions and outside your scheduled internet windows. Crash-safe by design (below).                                                                                         | **Tray, shortcuts and the mini window.** The tray shows the remaining time; start, pause and log an urge without opening the window; a small floating timer follows you across workspaces.                                                                                                       |
 
 Notifications are limited to three: a session reaching its planned length, your shutdown
 time, and your weekly review.
@@ -58,22 +58,53 @@ this choice (hosts vs firewall vs proxy vs browser extension) is in
 ## Hyprland
 
 Tauri's global shortcuts use X11 key grabs, which Wayland compositors don't route to the app.
-Bind the app's command-line actions instead. A second launch hands them to the running app
-and exits:
+Bind the app's command-line actions instead: a second launch hands them to the running app
+and exits. Wayland also doesn't let an app keep itself on top or on every workspace, so the
+mini window needs a window rule. For Hyprland 0.53+ with a Lua config (`hyprland.lua`),
+checked with `Hyprland --verify-config`:
 
-```ini
-bind = CTRL ALT, S, exec, deepwork --toggle       # start (opens the form) or pause/resume
-bind = CTRL ALT, D, exec, deepwork --distraction  # tally an urge, stay in your work
-bind = CTRL ALT, O, exec, deepwork --show
+```lua
+hl.exec_cmd("deepwork")
+
+hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("deepwork --toggle"))      -- start / pause
+hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("deepwork --distraction")) -- tally an urge
+hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("deepwork --mini"))        -- mini window
+hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("deepwork --show"))
+
+-- The mini window: floating, on every workspace, top right, never steals focus.
+hl.window_rule({
+    name  = "deepwork-mini",
+    match = { title = "^Deep Work mini$" },
+    float            = true,
+    pin              = true,
+    size             = "280 96",
+    move             = "monitor_w-300 50",
+    no_initial_focus = true,
+    border_size      = 0,
+    no_shadow        = true,
+})
 ```
 
-On X11 desktops the same shortcuts work out of the box (configurable in Settings).
+With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, deepwork --mini`
+and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `size 280 96`,
+`move 100%-300 50`, `noinitialfocus`). On X11 desktops the shortcuts work out of the box
+(configurable in Settings), and the mini window stays on top without any rule.
+
+## Mini window
+
+![Mini window](docs/screenshots/mini.png)
+
+During a session, a small window with your intention and the **minutes** left (no ticking
+seconds) appears whenever the main window isn't in front, and goes away when you come back
+or the session ends. It's dim until you hover it, has Pause, _Urge_ and open buttons, and
+never takes keyboard focus. Toggle it with `M`, the tray, or `deepwork --mini`; turn the
+automatic behaviour off in Settings.
 
 ## Keyboard
 
 Press `?` in the app for the full list. The essentials: `1`–`7` (or `Alt+1`–`7` while
 typing) switch screens. `Ctrl+Enter` starts a session. During a session, `Space` pauses,
-`D` logs an urge and `E` ends it. In the planner, `N` adds a block, `J`/`K` move between
+`D` logs an urge, `M` shows the mini window and `E` ends it. In the planner, `N` adds a block, `J`/`K` move between
 blocks, `Shift+↑↓` moves one, `T` changes its kind, `S` starts it and `R` re-plans from now.
 
 ## Your data

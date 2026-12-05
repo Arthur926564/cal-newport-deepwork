@@ -30,6 +30,8 @@ nothing outside the project was modified (`/etc/hosts` untouched).
 - **Automatic backup before migrations** (D20), in `backups/` next to your database.
 - **Design pass** (D21): serif for your own words, transitions, a dimmed sidebar plus a
   remaining-time chip during sessions, a progress hairline under the timer.
+- **Mini window** (D22): a small floating timer (intention, minutes left, Pause, Urge, open)
+  shown during sessions whenever the main window isn't in front. `M`, tray, `deepwork --mini`.
 
 ## You need to do (5 minutes)
 
@@ -37,13 +39,8 @@ nothing outside the project was modified (`/etc/hosts` untouched).
    for building and testing).
 2. `make package && sudo pacman -U packaging/arch/deepwork-0.1.0-1-x86_64.pkg.tar.zst`
 3. To block sites: `sudo systemctl enable --now deepwork-blockd@$(id -u).service`
-4. In `hyprland.conf`:
-   ```
-   exec-once = deepwork
-   bind = CTRL ALT, S, exec, deepwork --toggle
-   bind = CTRL ALT, D, exec, deepwork --distraction
-   bind = CTRL ALT, O, exec, deepwork --show
-   ```
+4. In `~/.config/hypr/hyprland.lua`: the binds and the mini-window rule from the README's
+   "Hyprland" section (Lua syntax for your 0.57, validated with `Hyprland --verify-config`).
 5. Run it on your real session once and tell me what looks off. I only ever ran the GUI
    headless (Xvfb, X11 backend), never on your Hyprland/Wayland desktop.
 
@@ -56,6 +53,8 @@ starts a block's session immediately), Q11 (blocking stays on while paused).
 ## Known limitations
 
 - Global shortcuts don't fire on Wayland (Tauri uses X11 grabs): use the CLI bindings above.
+- The mini window's "show when the main window isn't in front" relies on focus events; it
+  was tested headless (X11), not yet on your Hyprland session.
 - Waybar shows the tray icon and tooltip but may not show the tray _label_. The remaining
   time is in the tooltip and as the first menu row in every case.
 - Site blocking acts on new connections: an already-open tab can keep working for up to a

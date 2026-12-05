@@ -75,4 +75,5 @@ pub fn step(app: &AppHandle) {
     if tick.open.is_some() || tick.interrupted {
         tray::refresh(app);
     }
+    crate::mini::sync(app);
 }

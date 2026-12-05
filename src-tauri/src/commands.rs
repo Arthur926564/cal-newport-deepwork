@@ -29,6 +29,7 @@ pub type CommandResult<T> = Result<T, CommandError>;
 fn touched(app: &AppHandle, topic: &str) {
     events::changed(app, topic);
     tray::refresh(app);
+    crate::mini::sync(app);
 }
 
 #[derive(Serialize)]
@@ -464,4 +465,23 @@ pub fn data_import_json(
         rows,
         backup: backup.display().to_string(),
     })
+}
+
+#[tauri::command]
+pub fn mini_toggle(app: AppHandle) -> bool {
+    let shown = crate::mini::toggle(&app);
+    events::changed(&app, "mini");
+    shown
+}
+
+#[tauri::command]
+pub fn mini_visible(app: AppHandle) -> bool {
+    crate::mini::is_visible(&app)
+}
+
+/// From the mini window: bring the main window to the front.
+#[tauri::command]
+pub fn show_main(app: AppHandle) {
+    crate::actions::show_window(&app);
+    crate::mini::set_main_focused(&app, true);
 }

@@ -13,6 +13,8 @@ pub enum Action {
     /// Pause or resume the open session; with none open, show the start form.
     Toggle,
     Distraction,
+    /// Show or hide the mini window.
+    Mini,
 }
 
 impl Action {
@@ -20,6 +22,7 @@ impl Action {
         ("--show", Action::Show),
         ("--toggle", Action::Toggle),
         ("--distraction", Action::Distraction),
+        ("--mini", Action::Mini),
     ];
 
     pub fn from_args(args: &[String]) -> Option<Action> {
@@ -56,6 +59,9 @@ pub fn run(app: &AppHandle, action: Action) {
                 events::changed(app, "focus-start");
             }
         }
+        Action::Mini => {
+            crate::mini::toggle(app);
+        }
         Action::Distraction => {
             if let Err(e) = sessions::record_distraction(&mut state.db(), "", now, &tz()) {
                 eprintln!("distraction failed: {e}");
@@ -64,6 +70,7 @@ pub fn run(app: &AppHandle, action: Action) {
     }
     events::changed(app, "sessions");
     tray::refresh(app);
+    crate::mini::sync(app);
 }
 
 #[cfg(test)]

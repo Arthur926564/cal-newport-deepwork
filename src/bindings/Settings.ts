@@ -33,4 +33,8 @@ reviewTime: string,
 /**
  * Scheduled internet blocks: outside the allowed windows, the blocklist applies.
  */
-internetBlocks: InternetSchedule, };
+internetBlocks: InternetSchedule, 
+/**
+ * Show the small timer window during sessions when the main window is not in front.
+ */
+miniWindow: boolean, };

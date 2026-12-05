@@ -37,6 +37,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
             return api.endSession(abandoned);
           },
           distraction: () => api.recordDistraction(),
+          mini: () => api.toggleMini(),
         }}
       />
     );

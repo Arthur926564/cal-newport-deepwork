@@ -38,6 +38,8 @@ pub struct Settings {
     pub review_time: String,
     /// Scheduled internet blocks: outside the allowed windows, the blocklist applies.
     pub internet_blocks: InternetSchedule,
+    /// Show the small timer window during sessions when the main window is not in front.
+    pub mini_window: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -96,6 +98,7 @@ impl Default for Settings {
             review_weekday: 5,
             review_time: "15:00".into(),
             internet_blocks: InternetSchedule::default(),
+            mini_window: true,
         }
     }
 }

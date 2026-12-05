@@ -65,6 +65,17 @@ fn build_menu(app: &AppHandle, open: Option<&OpenSession>) -> tauri::Result<Menu
             )?)?;
             menu.append(&MenuItem::with_id(
                 app,
+                "mini",
+                if crate::mini::is_visible(app) {
+                    "Hide mini window"
+                } else {
+                    "Show mini window"
+                },
+                true,
+                None::<&str>,
+            )?)?;
+            menu.append(&MenuItem::with_id(
+                app,
                 "distraction",
                 format!("Log distraction ({})", o.distraction_count),
                 true,
@@ -102,6 +113,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "start" | "show" => actions::run(app, Action::Show),
             "toggle" => actions::run(app, Action::Toggle),
             "distraction" => actions::run(app, Action::Distraction),
+            "mini" => actions::run(app, Action::Mini),
             "end" => {
                 // Ending needs the log form, so it happens in the window.
                 actions::show_window(app);

@@ -27,7 +27,7 @@ export default tseslint.config(
   },
   {
     // All IPC goes through src/lib so views stay testable and logic-free.
-    files: ["src/views/**", "src/components/**", "src/App.tsx"],
+    files: ["src/views/**", "src/components/**", "src/App.tsx", "src/Mini.tsx"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["@tauri-apps/*"] }],
     },
