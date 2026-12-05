@@ -1,38 +1,64 @@
 # Progress
 
+**Status (2026-12-05): all 7 milestones done**, each committed on `feat/deep-work`.
+`make check` is green: 120 Rust tests and 21 Vitest tests, plus clippy, eslint, tsc and
+prettier. The 13 end-to-end tests drive the real app headlessly. Nothing was pushed, and
+nothing outside the project was modified (`/etc/hosts` untouched).
+
 ## Done
 
-- **M1 Scaffold**: workspace, SQLite + migrations, generic repository, settings end to end,
-  `make check` / `build` / `e2e`.
-- **M2 Deep sessions**: start/pause/resume/end/abandon, log form, tray timer and menu,
-  global shortcuts and CLI actions, crash recovery (D10 to D12).
-- **M3 Scoreboard**: one goal, weekly target, week chart, week streak, 12-week heatmap (D14).
-- **M4 Planner**: timeline with mouse and keyboard editing, re-plan revisions, sessions from
-  blocks (D15, D16).
-- **M5 Rituals**: shutdown checklist, calm state, reminders, guided weekly review (D17).
-- **M6 Blocking**: sites via a lease-based hosts helper, apps via SIGTERM, scheduled internet
-  blocks, all crash-safe and dry-run tested (D18, docs/blocking-research.md).
+- **M1 Scaffold**: Tauri 2 + React + TS + Tailwind, SQLite with versioned migrations, one
+  repository layer with sync-ready columns (enforced by a test), `make check/build/e2e`.
+- **M2 Deep sessions**: start/pause/resume/end/abandon, end-of-session log, tray timer and
+  menu, global shortcuts plus CLI actions for Wayland, crash/sleep recovery (D10 to D12).
+- **M3 Scoreboard**: one goal, weekly target per week, week chart, streak of weeks on
+  target, 12-week heatmap (D14).
+- **M4 Planner**: timeline with mouse and keyboard editing, re-plan from now with full
+  revision history, sessions started from deep blocks (D15, D16).
+- **M5 Rituals**: shutdown checklist, calm state until morning, shutdown and review
+  reminders, six-step weekly review (D17).
+- **M6 Blocking**: lease-based `/etc/hosts` helper (`deepwork-blockd`), app stopping,
+  scheduled internet blocks, dry-run interfaces. Proven crash-safe against a temp hosts
+  file (D18, `docs/blocking-research.md`).
+- **M7**: JSON/CSV export, JSON import with backup, keyboard help, Arch package, README
+  with screenshots (D19).
 
-## Next
+## You need to do (5 minutes)
 
-- M7 Export/import, settings, polish, packaging, README.
-
-## You need to do
-
-- `sudo pacman -S --needed webkit2gtk-4.1` (until then `make devroot` provides a local copy).
-- Hyprland: Tauri's global shortcuts don't fire under Wayland (D10). Add to `hyprland.conf`:
-  ```
-  bind = CTRL ALT, S, exec, deepwork --toggle
-  bind = CTRL ALT, D, exec, deepwork --distraction
-  bind = CTRL ALT, O, exec, deepwork --show
-  ```
-  (use the full path to `target/release/deepwork` until it is installed)
-- To block sites, install the helper once (sudo): `packaging/README-blockd.md`.
+1. `sudo pacman -S --needed webkit2gtk-4.1` (until then, `make devroot` provides a local copy
+   for building and testing).
+2. `make package && sudo pacman -U packaging/arch/deepwork-0.1.0-1-x86_64.pkg.tar.zst`
+3. To block sites: `sudo systemctl enable --now deepwork-blockd@$(id -u).service`
+4. In `hyprland.conf`:
+   ```
+   exec-once = deepwork
+   bind = CTRL ALT, S, exec, deepwork --toggle
+   bind = CTRL ALT, D, exec, deepwork --distraction
+   bind = CTRL ALT, O, exec, deepwork --show
+   ```
+5. Run it on your real session once and tell me what looks off. I only ever ran the GUI
+   headless (Xvfb, X11 backend), never on your Hyprland/Wayland desktop.
 
 ## Open questions
 
-- Q1 to Q13 under "Open questions for me" in DECISIONS.md.
+Q1 to Q14 under "Open questions for me" in DECISIONS.md. The ones most worth a look: Q2
+(interrupted sessions pause rather than end), Q5 (do abandoned sessions count), Q7 (`S`
+starts a block's session immediately), Q11 (blocking stays on while paused).
 
-## Known bugs
+## Known limitations
 
-- None known.
+- Global shortcuts don't fire on Wayland (Tauri uses X11 grabs): use the CLI bindings above.
+- Waybar shows the tray icon and tooltip but may not show the tray _label_. The remaining
+  time is in the tooltip and as the first menu row in every case.
+- Site blocking acts on new connections: an already-open tab can keep working for up to a
+  minute (browser DNS cache, keep-alive connections).
+- Reminders remember what they sent in memory: restarting after your shutdown time can
+  repeat the shutdown reminder once.
+- Tauri is held at 2.12 because rustc is 1.91.1 (`rustup update` would allow 2.13; D9).
+- Not verified on this machine: the helper running as root under systemd (its code and
+  hardening are tested unprivileged, the unit itself is not), and the real tray in Waybar.
+
+## Next ideas (not started)
+
+- Companion browser extension for a friendlier "blocked" page (research doc, option 4).
+- Merge import (last-writer-wins) as the first step towards sync.

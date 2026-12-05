@@ -3,6 +3,8 @@
 //! Every persisted type is an [`Entity`] declared with [`entity!`]. Writes go through
 //! [`insert`], [`update`] and [`soft_delete`], which maintain the sync columns.
 
+pub mod bulk;
+
 use rusqlite::types::Value;
 use rusqlite::{Connection, Row, ToSql};
 use serde::{Deserialize, Serialize};

@@ -1,6 +1,6 @@
 D := scripts/with-devroot.sh
 
-.PHONY: check fmt lint test bindings build dev e2e devroot
+.PHONY: check fmt lint test bindings build dev e2e devroot package screenshots
 
 check: lint test bindings
 	@echo "check: all green"
@@ -37,3 +37,12 @@ e2e: build
 
 devroot:
 	scripts/devroot-setup.sh
+
+# Arch package from the working tree; -d skips the pacman dependency check because
+# webkit2gtk-4.1 may come from the dev root (D7). Output: packaging/arch/*.pkg.tar.zst
+package:
+	cd packaging/arch && ../../$(D) makepkg -f -d --noconfirm --cleanbuild
+
+# Regenerate the README screenshots from seeded demo data.
+screenshots: build
+	SHOTS_DIR=$(CURDIR)/docs/screenshots $(D) e2e/run.sh e2e/screenshots.e2e.mjs

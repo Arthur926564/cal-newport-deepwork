@@ -1,0 +1,53 @@
+# Builds the package from the surrounding working tree (tracked and untracked files,
+# minus .gitignore'd ones). Run through `make package`.
+pkgname=deepwork
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Deep Work: time-block planner, distraction-free sessions, scoreboard and shutdown ritual"
+arch=('x86_64')
+license=('LicenseRef-unspecified')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'glibc' 'gcc-libs')
+makedepends=('rust' 'cargo' 'nodejs' 'npm' 'git')
+optdepends=('systemd: run the site-blocking helper (deepwork-blockd@UID.service)')
+options=('!lto' '!debug')
+source=()
+
+_repo="$(realpath "$startdir/../..")"
+
+prepare() {
+  mkdir -p "$srcdir/$pkgname"
+  git -C "$_repo" ls-files -z -co --exclude-standard \
+    | tar -C "$_repo" --null -T - -cf - \
+    | tar -C "$srcdir/$pkgname" -xf -
+}
+
+build() {
+  cd "$srcdir/$pkgname"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  # Keep build paths out of the binaries (panic messages embed source paths).
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/usr/src/$pkgname"
+  npm ci --no-audit --no-fund
+  npx tauri build --no-bundle
+  cargo build --release --locked -p deepwork-blockd
+}
+
+check() {
+  cd "$srcdir/$pkgname"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo test --release --locked -p deepwork-core -p deepwork-blockproto -p deepwork-blockd
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  install -Dm755 "$srcdir/target/release/deepwork" "$pkgdir/usr/bin/deepwork"
+  install -Dm755 "$srcdir/target/release/deepwork-blockd" "$pkgdir/usr/bin/deepwork-blockd"
+  install -Dm644 packaging/deepwork-blockd@.service \
+    "$pkgdir/usr/lib/systemd/system/deepwork-blockd@.service"
+  install -Dm644 packaging/deepwork.desktop "$pkgdir/usr/share/applications/deepwork.desktop"
+  install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/deepwork.png"
+  install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/deepwork.png"
+  install -Dm644 "src-tauri/icons/128x128@2x.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/deepwork.png"
+  install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/deepwork.svg"
+  install -Dm644 README.md docs/blocking-research.md packaging/README-blockd.md \
+    -t "$pkgdir/usr/share/doc/$pkgname/"
+}

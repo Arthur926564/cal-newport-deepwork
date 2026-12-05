@@ -12,5 +12,6 @@ pub mod sessions;
 pub mod settings;
 pub mod shutdown;
 pub mod time;
+pub mod transfer;
 
 pub use error::{Error, Result};

@@ -62,3 +62,50 @@ export function seedDistractions(dataDir, entries) {
   }
   db.close();
 }
+
+/**
+ * A day's plan as revisions: `[{ replanFrom, blocks: [{ key, kind, title, start, end }] }]`,
+ * times in minutes after local midnight.
+ */
+export function seedPlan(dataDir, date, revisions) {
+  const db = new DatabaseSync(join(dataDir, "deepwork.db"));
+  const rev = db.prepare(`INSERT INTO plan_revisions (id, created_at, updated_at, deleted_at,
+    local_date, number, replan_from) VALUES (?, ?, ?, NULL, ?, ?, ?)`);
+  const block = db.prepare(`INSERT INTO plan_blocks (id, created_at, updated_at, deleted_at,
+    revision_id, key, kind, title, start_min, end_min) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`);
+  const now = Date.now();
+  revisions.forEach(({ replanFrom = null, blocks }, i) => {
+    const id = randomUUID();
+    rev.run(id, now + i, now + i, date, i + 1, replanFrom);
+    for (const b of blocks) {
+      block.run(
+        randomUUID(),
+        now + i,
+        now + i,
+        id,
+        b.key ?? randomUUID(),
+        b.kind,
+        b.title,
+        b.start,
+        b.end,
+      );
+    }
+  });
+  db.close();
+}
+
+/** Rows for small tables: `{ table: [{ column: value }] }`; sync columns are filled in. */
+export function seedRows(dataDir, tables) {
+  const db = new DatabaseSync(join(dataDir, "deepwork.db"));
+  const now = Date.now();
+  for (const [table, rows] of Object.entries(tables)) {
+    for (const row of rows) {
+      const full = { id: randomUUID(), created_at: now, updated_at: now, deleted_at: null, ...row };
+      const cols = Object.keys(full);
+      db.prepare(
+        `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+      ).run(...Object.values(full));
+    }
+  }
+  db.close();
+}

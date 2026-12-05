@@ -1,31 +1,43 @@
 # Installing the site-blocking helper (manual, needs sudo)
 
-The app never asks for root. To let it block sites, install `deepwork-blockd` once:
+The app never asks for root. To let it block sites, install `deepwork-blockd` once.
+
+## With the Arch package (recommended)
+
+The package (`make package`) ships the helper and its unit. Enable it for your user:
+
+```sh
+sudo systemctl enable --now deepwork-blockd@$(id -u).service
+```
+
+## From a source checkout
 
 ```sh
 cargo build --release -p deepwork-blockd
 sudo install -Dm755 target/release/deepwork-blockd /usr/local/bin/deepwork-blockd
-sed "s/@UID@/$(id -u)/" packaging/deepwork-blockd.service \
-  | sudo tee /etc/systemd/system/deepwork-blockd.service >/dev/null
+sed 's|/usr/bin/|/usr/local/bin/|' packaging/deepwork-blockd@.service \
+  | sudo tee /etc/systemd/system/deepwork-blockd@.service >/dev/null
 sudo systemctl daemon-reload
-sudo systemctl enable --now deepwork-blockd.service
+sudo systemctl enable --now deepwork-blockd@$(id -u).service
 ```
 
-Check it: `systemctl status deepwork-blockd`. The app's Blocking page should say
-"Site blocking helper: connected".
+Check it with `systemctl status deepwork-blockd@$(id -u)`. The app's Blocking page should
+say "Site blocking helper connected."
 
-What it does, and does not do:
+## What it does and doesn't do
 
 - It only touches the lines between `# BEGIN deepwork-blockd` and `# END deepwork-blockd`
   in `/etc/hosts`, and only maps names to `0.0.0.0` / `::`.
-- It drops the block when the app stops renewing it (90 s at most after a crash), when it
+- It drops the block when the app stops renewing it (within 90 s of a crash), when it
   starts (boot) and when it stops.
-- Its socket is `0600` and owned by your user: other users cannot use it.
+- Its socket is `0600` and owned by your UID: other users can't use it.
+- systemd confines it: read-only system except `/etc/hosts`, no network, no new privileges.
 
-Uninstall:
+## Uninstall
 
 ```sh
-sudo systemctl disable --now deepwork-blockd.service   # also clears the block
-sudo rm /etc/systemd/system/deepwork-blockd.service /usr/local/bin/deepwork-blockd
+sudo systemctl disable --now deepwork-blockd@$(id -u).service   # also clears the block
+# source install only:
+sudo rm /etc/systemd/system/deepwork-blockd@.service /usr/local/bin/deepwork-blockd
 sudo systemctl daemon-reload
 ```

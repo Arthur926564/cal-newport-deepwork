@@ -3,6 +3,7 @@ import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
 import { useChanged } from "./lib/useChanged";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
+import { KeyboardHelp } from "./components/KeyboardHelp";
 import { useShutdown } from "./lib/useShutdown";
 import { BlockingView } from "./views/BlockingView";
 import { Focus } from "./views/Focus";
@@ -20,6 +21,7 @@ export function App() {
   // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
   const deep = sessions.open !== null;
 
+  const [help, setHelp] = useState(false);
   const [startSignal, setStartSignal] = useState(0);
   const [endRequested, setEndRequested] = useState(false);
   useChanged(["focus-start", "focus-end"], (topic) => {
@@ -35,6 +37,12 @@ export function App() {
         (event.target as HTMLElement).blur();
         return;
       }
+      if (event.key === "?" && !isTyping(event.target)) {
+        event.preventDefault();
+        setHelp((h) => !h);
+        return;
+      }
+      if (event.key === "Escape") setHelp(false);
       const next = viewForKey(event);
       if (next) {
         event.preventDefault();
@@ -107,6 +115,7 @@ export function App() {
         {view === "blocking" && <BlockingView />}
         {view === "settings" && <SettingsView />}
       </main>
+      {help && <KeyboardHelp onClose={() => setHelp(false)} />}
     </div>
   );
 }

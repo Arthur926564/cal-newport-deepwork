@@ -1,14 +1,14 @@
+# Instance name = the UID allowed to use the socket: deepwork-blockd@1000.service
 [Unit]
-Description=Deep Work site blocker (manages a section of /etc/hosts under a lease)
+Description=Deep Work site blocker for UID %i (manages a section of /etc/hosts under a lease)
 Documentation=file:///usr/share/doc/deepwork/blocking-research.md
 After=local-fs.target
 
 [Service]
 Type=simple
-# @UID@ is replaced at install time by the UID allowed to use the socket.
-ExecStart=/usr/local/bin/deepwork-blockd --allow-uid @UID@
+ExecStart=/usr/bin/deepwork-blockd --allow-uid %i
 # Whatever happens to the daemon, stopping it removes the block.
-ExecStopPost=/usr/local/bin/deepwork-blockd --clear
+ExecStopPost=/usr/bin/deepwork-blockd --clear
 Restart=always
 RestartSec=2
 RuntimeDirectory=deepwork-blockd

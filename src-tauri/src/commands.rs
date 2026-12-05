@@ -383,3 +383,83 @@ pub fn blocklist_remove(
     touched(&app, "blocking");
     Ok(())
 }
+
+use deepwork_core::transfer;
+use tauri::Manager;
+
+fn stamp() -> String {
+    chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
+}
+
+/// `DEEPWORK_EXPORT_DIR` (tests), else Downloads, else the data folder.
+fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
+    std::env::var_os("DEEPWORK_EXPORT_DIR")
+        .map(Into::into)
+        .or_else(|| app.path().download_dir().ok())
+        .unwrap_or_else(|| state.data_dir.join("exports"))
+}
+
+fn io_err(e: impl std::fmt::Display) -> CommandError {
+    deepwork_core::Error::invalid(e.to_string()).into()
+}
+
+#[tauri::command]
+pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
+    let doc = transfer::export_json(&state.db(), now_ms())?;
+    let dir = export_dir(&app, &state);
+    std::fs::create_dir_all(&dir).map_err(io_err)?;
+    let path = dir.join(format!("deepwork-export-{}.json", stamp()));
+    let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
+    std::fs::write(&path, text).map_err(io_err)?;
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
+    let dir = export_dir(&app, &state).join(format!("deepwork-csv-{}", stamp()));
+    transfer::export_csv(&state.db(), &dir)?;
+    Ok(dir.display().to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Imported {
+    rows: usize,
+    backup: String,
+}
+
+/// Replace all data with an export. The current database is backed up first.
+#[tauri::command]
+pub fn data_import_json(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    content: String,
+) -> CommandResult<Imported> {
+    let doc: serde_json::Value = serde_json::from_str(&content)
+        .map_err(|_| deepwork_core::Error::invalid("This file is not valid JSON."))?;
+    let backup = state
+        .data_dir
+        .join("backups")
+        .join(format!("before-import-{}.db", stamp()));
+    let rows = {
+        let mut db = state.db();
+        transfer::backup(&db, &backup)?;
+        transfer::import_json(&mut db, &doc)?
+    };
+    for topic in [
+        "sessions",
+        "settings",
+        "scoreboard",
+        "plan",
+        "shutdown",
+        "review",
+        "blocking",
+    ] {
+        events::changed(&app, topic);
+    }
+    tray::refresh(&app);
+    Ok(Imported {
+        rows,
+        backup: backup.display().to_string(),
+    })
+}

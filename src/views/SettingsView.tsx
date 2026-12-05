@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Settings } from "../bindings/Settings";
+import { DataSection } from "../components/DataSection";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
@@ -13,6 +14,9 @@ export function SettingsView() {
     <Page title="Settings">
       <ErrorNote message={settings.error} />
       {settings.data && <SettingsForm initial={settings.data} />}
+      <div className="border-rule mt-12 border-t pt-8">
+        <DataSection />
+      </div>
       {info.data && (
         <p className="text-muted mt-10 text-sm">
           Version {info.data.version}. Your data is in <code>{info.data.dataDir}</code>

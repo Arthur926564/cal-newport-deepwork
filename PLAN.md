@@ -133,7 +133,12 @@ Acceptance
 - Killing the app with SIGKILL during a session leaves nothing blocked after restart / lease expiry.
 - No system file is modified by dev or tests.
 
-## M7 — Export/import, settings, polish, packaging `[ ]`
+## M7 — Export/import, settings, polish, packaging `[x]`
+
+Built: lossless JSON export/import (with backup) and CSV export, "Your data" in Settings,
+keyboard help (`?`), Arch package (`make package`, verified by running e2e against the
+packaged binary), templated helper unit, desktop file, README with screenshots generated
+from demo data (`make screenshots`).
 
 Tasks
 

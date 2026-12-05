@@ -13,9 +13,10 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const root = resolve(import.meta.dirname, "..");
-export const BINARY = join(root, "target/release/deepwork");
+/** `DEEPWORK_BINARY` tests another build, e.g. the one inside the Arch package. */
+export const BINARY = process.env.DEEPWORK_BINARY ?? join(root, "target/release/deepwork");
 const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
-const SHOTS = join(root, "artifacts/screenshots");
+const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 // WebDriver encodes named keys as private-use codepoints.
 const KEYS = {
@@ -190,6 +191,11 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
       await call("POST", `${s}/element/${id}/clear`, {});
       await call("POST", `${s}/element/${id}/value`, { text: value });
     },
+    /** Choose a file in an <input type=file> (no clearing, it may be visually hidden). */
+    upload: async (css, path) => {
+      const id = await find(css);
+      await call("POST", `${s}/element/${id}/value`, { text: path });
+    },
     value: async (css) => {
       await find(css);
       return execute("return document.querySelector(arguments[0]).value", css);
@@ -255,13 +261,19 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
         ],
       });
     },
-    /** Press the digit shown next to a view in the sidebar. */
+    /** Press Alt + the digit shown next to a view (works even while a field has focus). */
     goTo: async (view) => {
-      await app.press("Escape");
       const key = await execute(
         `return document.querySelector("[data-view='${view}'] kbd").textContent`,
       );
-      await app.press(key);
+      await app.press("Alt", key);
+      await waitFor(
+        () =>
+          execute(
+            `return document.querySelector("[data-view='${view}']").getAttribute("aria-current") === "page"`,
+          ),
+        `view ${view}`,
+      );
     },
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });

@@ -92,6 +92,10 @@ export const api = {
   setBlockEntryEnabled: (id: string, enabled: boolean) =>
     invoke<null>("blocklist_set_enabled", { id, enabled }),
   removeBlockEntry: (id: string) => invoke<null>("blocklist_remove", { id }),
+  exportJson: () => invoke<string>("data_export_json"),
+  exportCsv: () => invoke<string>("data_export_csv"),
+  importJson: (content: string) =>
+    invoke<{ rows: number; backup: string }>("data_import_json", { content }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

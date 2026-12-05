@@ -159,6 +159,24 @@ Full research and trade-offs: `docs/blocking-research.md`. Summary:
 - Installation is a manual sudo step (`packaging/README-blockd.md`). Until then the app
   says "helper not installed" and blocks apps only.
 
+## D19 — Export/import and packaging (2026-12-05)
+
+- **JSON export** is generic over `sqlite_master`: every table, every row (soft-deleted ones
+  too), with the schema version. New tables are included automatically.
+- **Import replaces everything** in one transaction, after a `VACUUM INTO` backup to
+  `<data dir>/backups/`. Exports from older schema versions load (missing columns take
+  their defaults); newer ones are refused. Merging (last-writer-wins on `updated_at`) is
+  what sync will need, but isn't needed yet.
+- **CSV:** one file per table, RFC 4180 quoting. Exports go to Downloads, with no file dialog
+  (one less plugin). Import uses the webview's file input.
+- **Packaging:** a `PKGBUILD` built from the working tree (`make package`), shipping the app,
+  the helper, a templated unit `deepwork-blockd@<uid>.service`, a desktop file and icons.
+  `makepkg -d` skips the dependency check only because WebKitGTK may come from the dev
+  root; the package itself depends on `webkit2gtk-4.1`. Build paths are remapped out of
+  the binaries. Other OSes: `npx tauri build` with the default bundles is still possible,
+  but blocking is Linux-only for now (no helper elsewhere, `/proc` scanning compiles to a
+  no-op).
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -184,3 +202,5 @@ Full research and trade-offs: `docs/blocking-research.md`. Summary:
   but Hyprland-only, and hidden apps still notify.
 - **Q13.** Install the helper when you're ready (needs sudo, see packaging/README-blockd.md).
   I didn't install it: it needs root and modifies /etc/hosts.
+- **Q14.** The package licence is set to "unspecified": pick one (MIT, GPL…) if you
+  publish it.

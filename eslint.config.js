@@ -4,7 +4,19 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "target", "src-tauri", "src/bindings", ".devroot", "node_modules"] },
+  {
+    ignores: [
+      "dist",
+      "target",
+      "src-tauri",
+      "src/bindings",
+      ".devroot",
+      "node_modules",
+      "packaging/arch/src",
+      "packaging/arch/pkg",
+      "artifacts",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

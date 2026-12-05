@@ -83,6 +83,9 @@ pub fn run() {
             commands::blocklist_add,
             commands::blocklist_set_enabled,
             commands::blocklist_remove,
+            commands::data_export_json,
+            commands::data_export_csv,
+            commands::data_import_json,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Deep Work")
