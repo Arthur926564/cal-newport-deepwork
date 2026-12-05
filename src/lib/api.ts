@@ -1,5 +1,11 @@
 // The only module that talks to the backend.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { EndedSession } from "../bindings/EndedSession";
+import type { NewSession } from "../bindings/NewSession";
+import type { OpenSession } from "../bindings/OpenSession";
+import type { Session } from "../bindings/Session";
+import type { SessionLog } from "../bindings/SessionLog";
 import type { Settings } from "../bindings/Settings";
 
 export interface AppInfo {
@@ -7,8 +13,33 @@ export interface AppInfo {
   dataDir: string;
 }
 
+export interface SavedSettings {
+  settings: Settings;
+  hotkeyErrors: string[];
+}
+
+/** Topics the backend emits after writes, plus UI requests coming from the tray or CLI. */
+export type ChangeTopic = "sessions" | "settings" | "focus-start" | "focus-end";
+
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   getSettings: () => invoke<Settings>("get_settings"),
-  saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
+  saveSettings: (settings: Settings) => invoke<SavedSettings>("save_settings", { settings }),
+
+  currentSession: () => invoke<OpenSession | null>("session_current"),
+  startSession: (session: NewSession) => invoke<OpenSession>("session_start", { session }),
+  pauseSession: () => invoke<OpenSession>("session_pause"),
+  resumeSession: () => invoke<OpenSession>("session_resume"),
+  endSession: (abandoned: boolean) => invoke<EndedSession>("session_end", { abandoned }),
+  logSession: (id: string, entry: SessionLog) => invoke<Session>("session_log", { id, entry }),
+  awaitingLog: () => invoke<EndedSession[]>("session_awaiting_log"),
+  recentSessions: (limit: number) => invoke<Session[]>("session_recent", { limit }),
+  deleteSession: (id: string) => invoke<null>("session_delete", { id }),
+  recordDistraction: (note = "") => invoke<null>("distraction_record", { note }),
+
+  /** Subscribe to backend changes; returns an unsubscribe function. */
+  onChanged(handler: (topic: ChangeTopic) => void): () => void {
+    const pending = listen<ChangeTopic>("changed", (e) => handler(e.payload));
+    return () => void pending.then((stop) => stop());
+  },
 };

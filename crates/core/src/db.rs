@@ -6,7 +6,10 @@ use rusqlite_migration::{Migrations, M};
 use crate::Result;
 
 /// Append-only. Never edit a migration that has been committed; add a new one.
-const MIGRATIONS: &[M<'static>] = &[M::up(include_str!("../migrations/0001_settings.sql"))];
+const MIGRATIONS: &[M<'static>] = &[
+    M::up(include_str!("../migrations/0001_settings.sql")),
+    M::up(include_str!("../migrations/0002_sessions.sql")),
+];
 
 pub fn migrations() -> Migrations<'static> {
     Migrations::from_slice(MIGRATIONS)

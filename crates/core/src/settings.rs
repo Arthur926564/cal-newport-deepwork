@@ -24,6 +24,12 @@ pub struct Settings {
     pub day_start_hour: u32,
     /// ISO weekday, 1 = Monday.
     pub week_starts_on: u8,
+    /// Pre-filled length of a new session.
+    pub default_session_minutes: i64,
+    /// Global shortcuts in Tauri accelerator syntax; empty disables one.
+    pub hotkey_start: String,
+    pub hotkey_distraction: String,
+    pub hotkey_open: String,
 }
 
 impl Default for Settings {
@@ -31,6 +37,10 @@ impl Default for Settings {
         Self {
             day_start_hour: 4,
             week_starts_on: 1,
+            default_session_minutes: 90,
+            hotkey_start: "Ctrl+Alt+S".into(),
+            hotkey_distraction: "Ctrl+Alt+D".into(),
+            hotkey_open: "Ctrl+Alt+O".into(),
         }
     }
 }
@@ -44,6 +54,18 @@ impl Settings {
         }
         if !(1..=7).contains(&self.week_starts_on) {
             return Err(Error::invalid("The week must start on a day from 1 to 7."));
+        }
+        if !(1..=720).contains(&self.default_session_minutes) {
+            return Err(Error::invalid("Sessions last between 1 and 720 minutes."));
+        }
+        let keys = [
+            &self.hotkey_start,
+            &self.hotkey_distraction,
+            &self.hotkey_open,
+        ];
+        let used: Vec<_> = keys.iter().filter(|k| !k.trim().is_empty()).collect();
+        if (1..used.len()).any(|i| used[..i].contains(&used[i])) {
+            return Err(Error::invalid("Each shortcut must be different."));
         }
         Ok(())
     }
@@ -112,6 +134,8 @@ mod tests {
         let wanted = Settings {
             day_start_hour: 6,
             week_starts_on: 7,
+            hotkey_open: String::new(),
+            ..Settings::default()
         };
         save(&mut db, &wanted, 10).unwrap();
         assert_eq!(load(db.conn()).unwrap(), wanted);
@@ -139,6 +163,11 @@ mod tests {
             ..Settings::default()
         };
         assert!(save(&mut db, &bad, 1).is_err());
+        let clash = Settings {
+            hotkey_open: "Ctrl+Alt+S".into(),
+            ..Settings::default()
+        };
+        assert!(save(&mut db, &clash, 1).is_err());
 
         repo::insert(
             db.conn(),

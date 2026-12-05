@@ -10,7 +10,10 @@
  */
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+}
 
+/* `inline` makes utilities read the variables where they are used, so `[data-depth]` can re-theme. */
+@theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
   --color-ink: var(--ink);
@@ -57,6 +60,24 @@
     --rest: #5f7a55;
     --admin: #8a7650;
     --alert: #e08a74;
+  }
+}
+
+/* The one bold moment: during a session everything sinks into deep water. */
+[data-depth="deep"] {
+  --paper: #0b2433;
+  --sheet: #10303f;
+  --ink: #d7e8ee;
+  --muted: #7fa2b1;
+  --rule: #1d4253;
+  --wash: #164052;
+  --deep: #8cc6de;
+  --on-deep: #062030;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }
 

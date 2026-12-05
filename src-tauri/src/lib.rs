@@ -1,19 +1,65 @@
+mod actions;
 mod commands;
+mod events;
+mod hotkeys;
 mod state;
+mod ticker;
+mod tray;
 
-use tauri::Manager;
+use tauri::{Manager, WindowEvent};
+
+use actions::Action;
 
 pub fn run() {
     tauri::Builder::default()
+        // Must be first: a second launch hands its arguments to the running app and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            actions::run(app, Action::from_args(&args).unwrap_or(Action::Show));
+        }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let state = state::AppState::open(app.handle())?;
+            let settings = deepwork_core::settings::load(state.db().conn())?;
             app.manage(state);
+            // Recover a session interrupted by a crash before anything is displayed.
+            ticker::step(app.handle());
+            for failure in hotkeys::apply(app.handle(), &settings) {
+                eprintln!("shortcut not registered: {failure}");
+            }
+            if let Err(e) = tray::create(app.handle()) {
+                eprintln!("tray unavailable: {e}");
+            }
+            ticker::spawn(app.handle().clone());
+            let args: Vec<String> = std::env::args().collect();
+            if let Some(action) = Action::from_args(&args) {
+                actions::run(app.handle(), action);
+            }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing hides to the tray; the session keeps running. Quit from the tray.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.app_handle().tray_by_id("main").is_some() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::get_settings,
             commands::save_settings,
+            commands::session_current,
+            commands::session_start,
+            commands::session_pause,
+            commands::session_resume,
+            commands::session_end,
+            commands::session_log,
+            commands::session_awaiting_log,
+            commands::session_recent,
+            commands::session_delete,
+            commands::distraction_record,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Deep Work");

@@ -1,6 +1,6 @@
 // Minimal W3C WebDriver client driving the real app through tauri-driver.
-import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -10,8 +10,46 @@ export const BINARY = join(root, "target/release/deepwork");
 const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
 const SHOTS = join(root, "artifacts/screenshots");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
+// WebDriver encodes named keys as private-use codepoints.
+const KEYS = {
+  Enter: "\uE007",
+  Escape: "\uE00C",
+  Control: "\uE009",
+  Alt: "\uE00A",
+  Shift: "\uE008",
+};
 
 export const freshDataDir = () => mkdtempSync(join(process.env.E2E_TMP, "app-"));
+
+/** Run the binary as a second instance; it forwards its flags to the running app and exits. */
+export const runCli = (dataDir, ...args) =>
+  execFileSync(BINARY, args, {
+    env: { ...process.env, DEEPWORK_DATA_DIR: dataDir },
+    timeout: 10_000,
+    stdio: "ignore",
+  });
+
+/** Press keys on the X server, outside the webview, as a real keyboard would. */
+export const xkey = (...keys) =>
+  execFileSync("python3", ["-I", join(root, "e2e/xkey.py"), ...keys], { timeout: 5_000 });
+
+/** Start a tray host on the test bus; `read()` returns the registered items. */
+export function trayHost() {
+  const out = join(process.env.E2E_TMP, `tray-${Date.now()}.json`);
+  const proc = spawn("python3", ["-I", join(root, "e2e/tray_watcher.py"), out], {
+    stdio: "inherit",
+  });
+  return {
+    read: () => {
+      try {
+        return JSON.parse(readFileSync(out, "utf8"));
+      } catch {
+        return [];
+      }
+    },
+    stop: () => proc.kill(),
+  };
+}
 
 const freePort = () =>
   new Promise((done) => {
@@ -116,7 +154,8 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
         value,
       );
     },
-    press: async (...keys) => {
+    press: async (...names) => {
+      const keys = names.map((k) => KEYS[k] ?? k);
       const actions = [
         ...keys.map((value) => ({ type: "keyDown", value })),
         ...keys.toReversed().map((value) => ({ type: "keyUp", value })),
@@ -125,7 +164,7 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
     },
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });
-      await sleep(250);
+      await sleep(900); // Let the 700 ms depth transition finish.
       const png = await call("GET", `${s}/screenshot`);
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(png, "base64"));
     },

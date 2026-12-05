@@ -3,6 +3,7 @@
 pub mod db;
 pub mod error;
 pub mod repo;
+pub mod sessions;
 pub mod settings;
 pub mod time;
 

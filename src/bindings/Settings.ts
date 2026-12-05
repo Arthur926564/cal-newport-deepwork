@@ -8,4 +8,12 @@ dayStartHour: number,
 /**
  * ISO weekday, 1 = Monday.
  */
-weekStartsOn: number, };
+weekStartsOn: number, 
+/**
+ * Pre-filled length of a new session.
+ */
+defaultSessionMinutes: number, 
+/**
+ * Global shortcuts in Tauri accelerator syntax; empty disables one.
+ */
+hotkeyStart: string, hotkeyDistraction: string, hotkeyOpen: string, };

@@ -32,6 +32,19 @@ impl AppState {
     }
 }
 
+/// `DEEPWORK_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
 pub fn now_ms() -> i64 {
-    chrono::Utc::now().timestamp_millis()
+    let real = chrono::Utc::now().timestamp_millis();
+    static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    real + OFFSET.get_or_init(|| {
+        std::env::var("DEEPWORK_FAKE_NOW")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .map_or(0, |fake| fake - real)
+    })
+}
+
+/// The user's time zone. Core functions take it explicitly so they stay testable.
+pub fn tz() -> chrono::Local {
+    chrono::Local
 }

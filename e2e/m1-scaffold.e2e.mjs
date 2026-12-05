@@ -9,9 +9,13 @@ test("shell renders, keyboard navigates, settings survive a restart", async () =
   let app = await launch({ dataDir });
   try {
     assert.ok(existsSync(join(dataDir, "deepwork.db")), "database created");
-    await app.waitForText("Focus", "h1");
+    await app.waitForText("Start a deep session", "h1");
     await app.screenshot("m1-focus");
 
+    // Focus starts in the intention field: Escape leaves it, then a bare digit navigates.
+    await app.press("2");
+    assert.equal(await app.value("textarea[name=intention]"), "2");
+    await app.press("Escape");
     await app.press("2");
     await app.waitForText("Settings", "h1");
     await app.select("select[name=dayStartHour]", "6");
@@ -25,7 +29,7 @@ test("shell renders, keyboard navigates, settings survive a restart", async () =
 
   app = await launch({ dataDir });
   try {
-    await app.click("[data-view=settings]");
+    await app.press("Alt", "2");
     assert.equal(await app.value("select[name=dayStartHour]"), "6");
     assert.equal(await app.value("select[name=weekStartsOn]"), "7");
     await app.waitForText(dataDir);

@@ -29,7 +29,13 @@ Acceptance
 - A setting changed in the UI survives a restart.
 - Migrations are tested (fresh DB, re-open is a no-op); every table has the sync columns (tested).
 
-## M2 — Deep sessions `[ ]`
+## M2 — Deep sessions `[x]`
+
+Built: session state machine in core (pauses as rows, heartbeat + crash recovery,
+one-open-session unique index, honest log limits), tray with live remaining time and
+controls, X11 global shortcuts + `--toggle/--distraction/--show` CLI for Wayland,
+end-of-session notification, immersive "deep water" running view. e2e verifies tray label
+via a fake SNI host and fires the real X11 shortcut via XTEST.
 
 Tasks
 

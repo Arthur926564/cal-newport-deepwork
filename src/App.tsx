@@ -1,19 +1,31 @@
-import { useEffect, useState, type ComponentType } from "react";
-import { VIEWS, viewForKey, type ViewId } from "./lib/nav";
+import { useEffect, useState } from "react";
+import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
+import { useChanged } from "./lib/useChanged";
+import { useSessionState } from "./lib/useSessionState";
 import { Focus } from "./views/Focus";
 import { SettingsView } from "./views/SettingsView";
 
-const SCREENS: Record<ViewId, ComponentType> = {
-  focus: Focus,
-  settings: SettingsView,
-};
-
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
-  const Screen = SCREENS[view];
+  const sessions = useSessionState();
+  // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
+  const deep = sessions.open !== null;
+
+  const [startSignal, setStartSignal] = useState(0);
+  const [endRequested, setEndRequested] = useState(false);
+  useChanged(["focus-start", "focus-end"], (topic) => {
+    setView("focus");
+    if (topic === "focus-start") setStartSignal((n) => n + 1);
+    else setEndRequested(true);
+  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Escape leaves a text field so single-key shortcuts work again.
+      if (event.key === "Escape" && isTyping(event.target)) {
+        (event.target as HTMLElement).blur();
+        return;
+      }
       const next = viewForKey(event);
       if (next) {
         event.preventDefault();
@@ -25,7 +37,10 @@ export function App() {
   }, []);
 
   return (
-    <div className="grid h-full grid-cols-[11.5rem_1fr]">
+    <div
+      data-depth={deep ? "deep" : "surface"}
+      className="bg-paper text-ink grid h-full grid-cols-[11.5rem_1fr] transition-colors duration-700"
+    >
       <nav aria-label="Main" className="border-rule flex flex-col gap-0.5 border-r px-3 py-6">
         <p className="mb-5 px-3 font-semibold">Deep Work</p>
         {VIEWS.map((item, i) => (
@@ -38,12 +53,24 @@ export function App() {
             onClick={() => setView(item.id)}
           >
             {item.label}
-            <kbd aria-hidden>{i + 1}</kbd>
+            <kbd aria-hidden title={`${i + 1} or Alt+${i + 1}`}>
+              {i + 1}
+            </kbd>
           </button>
         ))}
       </nav>
       <main className="overflow-y-auto">
-        <Screen />
+        {view === "focus" && (
+          <Focus
+            sessions={sessions}
+            requests={{
+              startSignal,
+              endRequested: endRequested && deep,
+              clearEndRequest: () => setEndRequested(false),
+            }}
+          />
+        )}
+        {view === "settings" && <SettingsView />}
       </main>
     </div>
   );
