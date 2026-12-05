@@ -58,14 +58,18 @@ export function ShutdownView({
               const checked = state.checked.includes(item.id);
               return (
                 <li key={item.id}>
-                  <label className="hover:bg-wash flex cursor-pointer items-center gap-3 rounded-md px-2 py-2">
+                  <label className="hover:bg-wash/60 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 transition-colors duration-150">
                     <input
                       type="checkbox"
                       className="accent-deep size-4"
                       checked={checked}
                       onChange={(e) => run(api.shutdownCheck(item.id, e.target.checked))}
                     />
-                    <span className={checked ? "text-muted line-through" : ""}>{item.text}</span>
+                    <span
+                      className={`decoration-muted transition-colors duration-200 ${checked ? "text-muted line-through" : ""}`}
+                    >
+                      {item.text}
+                    </span>
                   </label>
                 </li>
               );

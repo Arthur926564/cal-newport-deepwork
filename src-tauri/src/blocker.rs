@@ -150,7 +150,9 @@ pub struct Engine {
 impl Engine {
     /// `DEEPWORK_BLOCKER=dry-run:<file>` logs instead of acting (tests).
     /// `DEEPWORK_BLOCKD_SOCKET` and `DEEPWORK_BLOCK_LEASE_SECS` point at a test daemon.
-    pub fn from_env() -> Self {
+    /// `dev_log`: a dev build defaults to a dry run so it never touches the real helper (whose
+    /// block belongs to the installed app) or closes your apps.
+    pub fn from_env(dev_log: Option<PathBuf>) -> Self {
         let lease_secs = std::env::var("DEEPWORK_BLOCK_LEASE_SECS")
             .ok()
             .and_then(|v| v.parse().ok())
@@ -159,6 +161,7 @@ impl Engine {
             match std::env::var("DEEPWORK_BLOCKER")
                 .ok()
                 .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
+                .or(dev_log)
             {
                 Some(log) => {
                     let d = DryRun { log };

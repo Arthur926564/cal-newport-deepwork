@@ -180,7 +180,7 @@ function SessionCard({ title, session }: { title: string; session: Session | nul
       <h3 className="text-muted mb-1 text-sm">{title}</h3>
       {session ? (
         <>
-          <p className="text-lg font-light">{session.intention}</p>
+          <p className="words text-xl">{session.intention}</p>
           <p className="text-muted text-sm">
             {shortDate(session.localDate)} · {formatMinutes(session.loggedMinutes ?? 0)} · quality{" "}
             {session.quality}

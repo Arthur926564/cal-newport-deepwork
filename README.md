@@ -101,6 +101,9 @@ make screenshots
 - `crates/blockd`, `crates/blockproto`: the site-blocking helper and its protocol.
 - `src-tauri`: the shell (IPC commands, tray, shortcuts, notifications, blocking engine).
 - `src`: React views. They call `src/lib/api.ts` only; types are generated from Rust.
+- Builds from the repo run as a separate "Deep Work (dev)" app with its own data folder, so
+  you can keep using the installed app while developing. Only `make package` builds the
+  real one. An existing database is backed up before any migration.
 - `e2e`: end-to-end tests against the release binary. Blocking runs in dry-run mode there.
   The real helper is exercised on a temporary hosts file, including a SIGKILL of the app.
 

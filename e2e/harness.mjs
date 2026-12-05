@@ -36,7 +36,7 @@ export const freshDataDir = () => mkdtempSync(join(process.env.E2E_TMP, "app-"))
 /** Run the binary as a second instance; it forwards its flags to the running app and exits. */
 export const runCli = (dataDir, ...args) =>
   execFileSync(BINARY, args, {
-    env: { ...process.env, DEEPWORK_DATA_DIR: dataDir },
+    env: { ...process.env, ...(dataDir ? { DEEPWORK_DATA_DIR: dataDir } : {}) },
     timeout: 10_000,
     stdio: "ignore",
   });
@@ -123,7 +123,8 @@ export async function waitFor(probe, what = "condition", timeout = 10_000) {
   }
 }
 
-export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
+/** `dataDir: null` lets the app use its platform data folder (under the test's XDG dirs). */
+export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINARY } = {}) {
   const [port, nativePort] = [await freePort(), await freePort()];
   const driver = spawn(
     DRIVER,
@@ -135,7 +136,14 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
       "--native-driver",
       "/usr/bin/WebKitWebDriver",
     ].map(String),
-    { env: { ...process.env, DEEPWORK_DATA_DIR: dataDir, ...env }, stdio: "ignore" },
+    {
+      env: {
+        ...process.env,
+        ...(dataDir === null ? {} : { DEEPWORK_DATA_DIR: dataDir }),
+        ...env,
+      },
+      stdio: "ignore",
+    },
   );
   const base = `http://127.0.0.1:${port}`;
 
@@ -153,7 +161,7 @@ export async function launch({ dataDir = freshDataDir(), env = {} } = {}) {
 
   await waitFor(() => call("GET", "/status"), "tauri-driver");
   const { sessionId } = await call("POST", "/session", {
-    capabilities: { alwaysMatch: { "tauri:options": { application: BINARY } } },
+    capabilities: { alwaysMatch: { "tauri:options": { application: binary } } },
   });
   const s = `/session/${sessionId}`;
   const execute = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });

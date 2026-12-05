@@ -23,6 +23,14 @@ nothing outside the project was modified (`/etc/hosts` untouched).
 - **M7**: JSON/CSV export, JSON import with backup, keyboard help, Arch package, README
   with screenshots (D19).
 
+## Since then
+
+- **Dev builds are a separate app** (D20): repo builds use their own data folder and instance,
+  with dry-run blocking. Your installed app and its data are never touched by development.
+- **Automatic backup before migrations** (D20), in `backups/` next to your database.
+- **Design pass** (D21): serif for your own words, transitions, a dimmed sidebar plus a
+  remaining-time chip during sessions, a progress hairline under the timer.
+
 ## You need to do (5 minutes)
 
 1. `sudo pacman -S --needed webkit2gtk-4.1` (until then, `make devroot` provides a local copy

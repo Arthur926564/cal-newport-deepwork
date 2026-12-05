@@ -25,6 +25,8 @@ import type { Settings } from "../bindings/Settings";
 export interface AppInfo {
   version: string;
   dataDir: string;
+  /** Built from the repo: separate data and dry-run blocking. */
+  dev: boolean;
 }
 
 export interface SavedSettings {

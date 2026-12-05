@@ -69,7 +69,7 @@ function GoalEditor({ statement }: { statement: string }) {
     return (
       <section aria-label="Wildly important goal">
         <p className="text-muted mb-1 text-sm">The one goal all this deep work serves</p>
-        <p className="text-3xl leading-tight font-light" data-testid="goal">
+        <p className="words text-4xl leading-tight" data-testid="goal">
           {statement}
         </p>
         <button
@@ -104,7 +104,7 @@ function GoalEditor({ statement }: { statement: string }) {
         </span>
         <input
           name="goal"
-          className="field text-lg"
+          className="field words text-xl"
           placeholder="Submit the thesis draft by March"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

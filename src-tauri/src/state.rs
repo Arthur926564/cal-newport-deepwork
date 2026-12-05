@@ -9,6 +9,8 @@ use tauri::{AppHandle, Manager};
 pub struct AppState {
     db: Mutex<Db>,
     pub data_dir: PathBuf,
+    /// Built from the repo (`tauri.dev.conf.json`), not installed from the package.
+    pub dev: bool,
     blocker: Mutex<Engine>,
 }
 
@@ -21,11 +23,13 @@ impl AppState {
         };
         std::fs::create_dir_all(&data_dir)?;
         let db = Db::open(&data_dir.join("deepwork.db"))?;
-        let mut blocker = Engine::from_env();
+        let dev = app.config().identifier.ends_with(".dev");
+        let mut blocker = Engine::from_env(dev.then(|| data_dir.join("blocker-dry-run.jsonl")));
         blocker.startup();
         Ok(Self {
             db: Mutex::new(db),
             data_dir,
+            dev,
             blocker: Mutex::new(blocker),
         })
     }

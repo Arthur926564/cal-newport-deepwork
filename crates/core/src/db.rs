@@ -3,7 +3,7 @@ use std::path::Path;
 use rusqlite::Connection;
 use rusqlite_migration::{Migrations, M};
 
-use crate::Result;
+use crate::{Error, Result};
 
 /// Append-only. Never edit a migration that has been committed; add a new one.
 const MIGRATIONS: &[M<'static>] = &[
@@ -25,9 +25,15 @@ pub struct Db {
 }
 
 impl Db {
+    /// Open (or create) the database at `path` and bring its schema up to date. An existing
+    /// database that needs migrating is first copied to `backups/` next to it.
     pub fn open(path: &Path) -> Result<Self> {
+        let existed = path.exists();
         let conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        if existed {
+            backup_before_migrating(&conn, path)?;
+        }
         Self::init(conn)
     }
 
@@ -53,6 +59,50 @@ impl Db {
         tx.commit()?;
         Ok(out)
     }
+}
+
+/// Migration backups kept next to the database; older ones are pruned.
+const KEEP_MIGRATION_BACKUPS: usize = 10;
+
+fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    let latest = MIGRATIONS.len() as i64;
+    let dir = path.parent().unwrap_or(Path::new(".")).join("backups");
+    if version > latest {
+        return Err(Error::invalid(format!(
+            "Your data was saved by a newer version of Deep Work (schema {version}; this version \
+             knows {latest}). Install the newer version, or restore a backup from {}.",
+            dir.display()
+        )));
+    }
+    if version == 0 || version == latest {
+        return Ok(());
+    }
+    let io = |e: std::io::Error| Error::invalid(format!("Could not back up before updating: {e}"));
+    std::fs::create_dir_all(&dir).map_err(io)?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let target = dir.join(format!(
+        "before-migration-{stamp}-v{version}-to-v{latest}.db"
+    ));
+    conn.execute("VACUUM INTO ?1", [target.display().to_string()])?;
+
+    let mut old: Vec<_> = std::fs::read_dir(&dir)
+        .map_err(io)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("before-migration-"))
+        })
+        .collect();
+    old.sort();
+    let excess = old.len().saturating_sub(KEEP_MIGRATION_BACKUPS);
+    for p in &old[..excess] {
+        let _ = std::fs::remove_file(p);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -82,6 +132,101 @@ mod tests {
             .query_row("SELECT count(*) FROM settings", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 1);
+    }
+
+    /// A database created by an older version of the app, with some data in it.
+    fn old_database(path: &Path, version: usize) {
+        let mut conn = Connection::open(path).unwrap();
+        Migrations::from_slice(&MIGRATIONS[..version])
+            .to_latest(&mut conn)
+            .unwrap();
+        conn.execute(
+            "INSERT INTO settings VALUES ('a', 1, 1, NULL, 'dayStartHour', '6')",
+            [],
+        )
+        .unwrap();
+    }
+
+    fn backups(path: &Path) -> Vec<std::path::PathBuf> {
+        std::fs::read_dir(path.parent().unwrap().join("backups"))
+            .map(|d| d.map(|e| e.unwrap().path()).collect())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn migrating_an_existing_database_backs_it_up_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 3);
+        Db::open(&path).unwrap();
+        let made = backups(&path);
+        assert_eq!(made.len(), 1);
+        let name = made[0].file_name().unwrap().to_str().unwrap().to_owned();
+        assert!(
+            name.ends_with(&format!("-v3-to-v{}.db", MIGRATIONS.len())),
+            "{name}"
+        );
+        // The backup is the old database, data included.
+        let copy = Connection::open(&made[0]).unwrap();
+        let v: i64 = copy
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        let rows: i64 = copy
+            .query_row("SELECT count(*) FROM settings", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!((v, rows), (3, 1));
+        // Up to date now: opening again makes no new backup.
+        Db::open(&path).unwrap();
+        assert_eq!(backups(&path).len(), 1);
+    }
+
+    #[test]
+    fn new_databases_need_no_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        Db::open(&path).unwrap();
+        Db::open(&path).unwrap();
+        assert!(backups(&path).is_empty());
+    }
+
+    #[test]
+    fn data_from_a_newer_version_is_refused_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        Db::open(&path).unwrap();
+        let future = MIGRATIONS.len() as i64 + 1;
+        Connection::open(&path)
+            .unwrap()
+            .pragma_update(None, "user_version", future)
+            .unwrap();
+        let err = Db::open(&path).err().unwrap().to_string();
+        assert!(err.contains("newer version"), "{err}");
+        let v: i64 = Connection::open(&path)
+            .unwrap()
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, future);
+    }
+
+    #[test]
+    fn old_migration_backups_are_pruned() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        let b = dir.path().join("backups");
+        std::fs::create_dir_all(&b).unwrap();
+        for i in 0..12 {
+            std::fs::write(b.join(format!("before-migration-{i:04}-v1-to-v2.db")), "").unwrap();
+        }
+        std::fs::write(b.join("before-import-x.db"), "").unwrap();
+        old_database(&path, 2);
+        Db::open(&path).unwrap();
+        let left = backups(&path);
+        assert_eq!(
+            left.len(),
+            KEEP_MIGRATION_BACKUPS + 1,
+            "import backups are left alone"
+        );
+        assert!(!b.join("before-migration-0000-v1-to-v2.db").exists());
     }
 
     /// The sync-ready contract (DECISIONS.md D3), enforced for every future table.

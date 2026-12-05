@@ -96,7 +96,7 @@ fn build_menu(app: &AppHandle, open: Option<&OpenSession>) -> tauri::Result<Menu
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let icon = app.default_window_icon().cloned();
     let mut builder = TrayIconBuilder::with_id(ID)
-        .tooltip("Deep Work")
+        .tooltip(app.package_info().name.clone())
         .menu(&build_menu(app, None)?)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "start" | "show" => actions::run(app, Action::Show),
@@ -127,7 +127,8 @@ pub fn refresh(app: &AppHandle) {
     let open = sessions::current(&state.db(), now_ms()).ok().flatten();
     let title = open.as_ref().map(label);
     let _ = tray.set_title(title.as_deref());
-    let _ = tray.set_tooltip(Some(title.as_deref().unwrap_or("Deep Work")));
+    let name = app.package_info().name.clone();
+    let _ = tray.set_tooltip(Some(title.as_deref().unwrap_or(&name)));
     if let Ok(menu) = build_menu(app, open.as_ref()) {
         let _ = tray.set_menu(Some(menu));
     }

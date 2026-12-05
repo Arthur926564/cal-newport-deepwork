@@ -15,7 +15,7 @@ export function Calm({ state }: { state: ShutdownState }) {
   return (
     <div className="bg-paper text-ink grid h-full place-items-center px-10" data-testid="calm">
       <div className="max-w-md">
-        <p className="text-3xl leading-snug font-light">Your workday is over.</p>
+        <p className="words text-4xl leading-snug">Your workday is over.</p>
         <p className="text-muted mt-3">
           Shutdown complete at {state.completedAt !== null ? time(state.completedAt) : "—"}.
           {first

@@ -36,6 +36,7 @@ fn touched(app: &AppHandle, topic: &str) {
 pub struct AppInfo {
     version: &'static str,
     data_dir: String,
+    dev: bool,
 }
 
 #[tauri::command]
@@ -43,6 +44,7 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
     AppInfo {
         version: env!("CARGO_PKG_VERSION"),
         data_dir: state.data_dir.display().to_string(),
+        dev: state.dev,
     }
 }
 

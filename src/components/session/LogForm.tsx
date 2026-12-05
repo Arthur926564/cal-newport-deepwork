@@ -35,7 +35,7 @@ export function LogForm({
     >
       <div>
         <h2>{session.status === "abandoned" ? "Abandoned session" : "Session ended"}</h2>
-        <p className="mt-1 text-lg font-light">{session.intention}</p>
+        <p className="words mt-1 text-xl">{session.intention}</p>
         <p className="text-muted mt-1">
           The timer measured {formatMinutes(measured)} of focus
           {ended.distractionCount > 0 &&

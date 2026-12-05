@@ -177,6 +177,35 @@ Full research and trade-offs: `docs/blocking-research.md`. Summary:
   but blocking is Linux-only for now (no helper elsewhere, `/proc` scanning compiles to a
   no-op).
 
+## D20 — Dev builds are a separate app; migrations back up first (2026-12-05)
+
+So you can use the installed app while it is being developed:
+
+- Everything built from the repo (`make build`, `make dev`, e2e) uses
+  `src-tauri/tauri.dev.conf.json`: identifier `local.deepwork.app.dev`, name "Deep Work (dev)".
+  That gives it its own data folder (`~/.local/share/local.deepwork.app.dev/`) and its own
+  single-instance lock, so it runs next to the installed app instead of handing over to it.
+  It shows "dev build" under the wordmark.
+- Dev builds default to **dry-run blocking** (logged to `blocker-dry-run.jsonl` in their data
+  folder). Otherwise a dev build starting up would clear the real helper's block, which
+  belongs to the installed app.
+- Only `make package` builds the real identity (`local.deepwork.app`). `make screenshots`
+  builds one into `target/prod/` to photograph, isolated like every e2e test.
+- **Before migrating an existing database**, `Db::open` writes a `VACUUM INTO` copy to
+  `backups/before-migration-<time>-v<from>-to-v<to>.db` next to it (last 10 kept). A database
+  from a newer version is refused untouched, with a message pointing at the backups.
+
+## D21 — Design pass: calmer, smoother (2026-12-05)
+
+- Your own words (intention, goal, the calm closing line) are set in IBM Plex Serif light.
+  The interface stays in Plex Sans.
+- Motion only answers actions: a 160 ms fade on view change; colour and border transitions on
+  buttons, fields, nav and plan blocks; a 1 px press. The deep-water transition stays the one
+  big moment. Everything is disabled under `prefers-reduced-motion`.
+- During a session the sidebar dims to 45 % until hovered. A chip with the remaining time
+  appears in it when you are on another screen. A hairline under the timer shows progress.
+- Fields get a soft focus ring. Thin scrollbars, the logo mark beside the wordmark.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).

@@ -64,7 +64,7 @@ export function RunningSession({
     <div className="flex min-h-full flex-col justify-between px-12 py-12">
       <div className="max-w-2xl">
         <p className="text-muted mb-2">{paused ? "Paused" : "Working on"}</p>
-        <p className="text-2xl leading-snug font-light" data-testid="intention">
+        <p className="words text-3xl leading-snug" data-testid="intention">
           {open.session.intention}
         </p>
         {(open.session.location || open.session.rules) && (
@@ -98,6 +98,14 @@ export function RunningSession({
         className={`my-10 text-[clamp(5rem,16vw,11rem)] leading-none font-light tracking-tight ${paused ? "opacity-45" : ""}`}
       >
         {formatClock(remaining)}
+        <div className="bg-rule mt-6 h-px w-full max-w-xl" aria-hidden>
+          <div
+            className={`h-px transition-[width] duration-1000 ease-linear ${remaining < 0 ? "bg-muted" : "bg-deep"}`}
+            style={{
+              width: `${Math.min(100, (liveFocusedMs(open, now) / (open.session.plannedMinutes * 60_000)) * 100)}%`,
+            }}
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-6">

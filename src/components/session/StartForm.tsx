@@ -54,7 +54,7 @@ export function StartForm({
           ref={intention}
           name="intention"
           rows={2}
-          className="field text-lg"
+          className="field words text-xl"
           placeholder="A finished draft of the methods section"
           value={draft.intention}
           onChange={(e) => set({ intention: e.target.value })}

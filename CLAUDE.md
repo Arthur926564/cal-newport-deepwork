@@ -5,16 +5,16 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 
 ## Commands
 
-| Command            | What it does                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)    |
-| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings  |
-| `make build`       | Release binaries: `target/release/deepwork`, `deepwork-blockd`        |
-| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`) |
-| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                |
-| `make fmt`         | Format everything                                                     |
-| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`    |
-| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                  |
+| Command            | What it does                                                               |
+| ------------------ | -------------------------------------------------------------------------- |
+| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)         |
+| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings       |
+| `make build`       | Release binaries (dev identity, D20): `target/release/deepwork`, `-blockd` |
+| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)      |
+| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                     |
+| `make fmt`         | Format everything                                                          |
+| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`         |
+| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                       |
 
 Any cargo command touching `src-tauri` needs the wrapper: `scripts/with-devroot.sh cargo …`.
 `cargo test -p deepwork-core` needs neither wrapper nor display.
@@ -48,6 +48,13 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 - `DEEPWORK_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
 - `DEEPWORK_BLOCKD_SOCKET`, `DEEPWORK_BLOCK_LEASE_SECS`: point at a test `deepwork-blockd`.
 - `DEEPWORK_EXPORT_DIR`: where exports go. `DEEPWORK_BINARY`: the binary e2e tests run.
+
+## Dev vs installed app (D20)
+
+Repo builds run as "Deep Work (dev)" (`local.deepwork.app.dev`): separate data folder,
+separate single-instance lock, dry-run blocking. Only `make package` builds the real app
+the user runs daily. Never change the real identifier (`src-tauri/tauri.conf.json`): it
+would move the user's data folder.
 
 ## Safety rules
 

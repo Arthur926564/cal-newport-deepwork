@@ -3,6 +3,8 @@
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-serif/300.css";
+@import "@fontsource/ibm-plex-serif/300-italic.css";
 
 /*
  * Depth metaphor: cool paper at the surface, petrol ink for anything "deep".
@@ -10,6 +12,8 @@
  */
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  /* Your own words (intentions, the goal) are set in the serif; the app speaks in sans. */
+  --font-serif: "IBM Plex Serif", Georgia, serif;
 }
 
 /* `inline` makes utilities read the variables where they are used, so `[data-depth]` can re-theme. */
@@ -94,9 +98,19 @@
   --admin: #806d49;
 }
 
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -115,6 +129,14 @@
   textarea {
     user-select: text;
   }
+  ::selection {
+    background: var(--wash);
+    color: var(--ink);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
   :focus-visible {
     outline: 2px solid var(--deep);
     outline-offset: 2px;
@@ -129,10 +151,38 @@
 
 @layer components {
   .field {
-    @apply bg-sheet border-rule w-full rounded-md border px-3 py-2;
+    @apply bg-sheet border-rule w-full rounded-md border px-3 py-2 transition-[border-color,box-shadow] duration-150;
+  }
+  .field:focus-visible {
+    @apply border-deep;
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--deep) 18%, transparent);
+  }
+  .field::placeholder {
+    color: color-mix(in srgb, var(--muted) 75%, transparent);
   }
   .btn {
-    @apply border-rule bg-sheet inline-flex cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 font-medium;
+    @apply border-rule bg-sheet inline-flex cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 font-medium transition-[background-color,border-color,color,transform] duration-150 select-none;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .words {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    letter-spacing: -0.005em;
+  }
+  .view-in {
+    animation: view-in 160ms ease-out;
+  }
+  /* During a session the sidebar steps back until you reach for it. */
+  [data-depth="deep"] nav[aria-label="Main"] {
+    opacity: 0.45;
+    transition: opacity 300ms ease;
+  }
+  [data-depth="deep"] nav[aria-label="Main"]:hover,
+  [data-depth="deep"] nav[aria-label="Main"]:focus-within {
+    opacity: 1;
   }
   .btn:hover:not(:disabled) {
     @apply border-deep;

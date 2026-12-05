@@ -170,7 +170,7 @@ export function Timeline({
               data-block={ref}
               data-kind={d.kind}
               aria-selected={isSelected}
-              className={`absolute right-2 left-2 overflow-hidden rounded-md px-2.5 ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
+              className={`absolute right-2 left-2 overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
               style={{ top: y(d.startMin) + 1, height: h - 2 }}
             >
               <div
