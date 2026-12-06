@@ -1,6 +1,9 @@
 dist
 target
 .devroot
+packaging/arch/src
+packaging/arch/pkg
+artifacts
 src-tauri/gen
 src/bindings
 package-lock.json

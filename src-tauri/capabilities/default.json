@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main window",
-  "windows": ["main"],
+  "description": "The UI only reaches the backend through the app's own commands and events.",
+  "windows": ["main", "mini"],
   "permissions": ["core:default"]
 }

@@ -1,0 +1,40 @@
+import type { Enforcement } from "../bindings/Enforcement";
+import { clockLabel } from "./timeline";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** One plain sentence saying what is blocked now and until when. */
+export function statusSentence(e: Enforcement): string {
+  const { decision, siteEntries, appEntries } = e.plan;
+  const what = [
+    siteEntries > 0 ? plural(siteEntries, "site") : "",
+    appEntries > 0 ? plural(appEntries, "app") : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  if (decision.active) {
+    if (!what) return "Blocking is on, but your blocklist is empty.";
+    if (decision.reason === "deepSession") return `Blocking ${what} during your deep session.`;
+    return `Blocking ${what} until ${clockLabel(decision.changesAt ?? 0)}, your next internet window.`;
+  }
+  if (decision.inWindow) {
+    return `Internet window open until ${clockLabel(decision.changesAt ?? 0)}.`;
+  }
+  if (decision.changesAt !== null) {
+    return `Nothing is blocked. Scheduled blocking starts at ${clockLabel(decision.changesAt)}.`;
+  }
+  return "Nothing is blocked. Blocking starts with your next deep session.";
+}
+
+export function helperSentence(e: Enforcement): string {
+  switch (e.helper) {
+    case "connected":
+      return "Site blocking helper connected.";
+    case "dryRun":
+      return "Dry run: blocking actions are logged, nothing is changed.";
+    case "notInstalled":
+      return "Sites can't be blocked until the helper is installed (once, needs sudo). Apps are blocked either way.";
+    case "error":
+      return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+  }
+}

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Deep Work
+GenericName=Focus timer and day planner
+Comment=Plan your day in blocks, run distraction-free deep sessions, shut down on time
+Exec=deepwork
+Icon=deepwork
+Terminal=false
+Categories=Office;ProjectManagement;Utility;
+Keywords=focus;pomodoro;timer;planner;deep work;newport;
+StartupWMClass=deepwork
+Actions=Toggle;Distraction;
+
+[Desktop Action Toggle]
+Name=Start or pause a session
+Exec=deepwork --toggle
+
+[Desktop Action Distraction]
+Name=Log a resisted urge
+Exec=deepwork --distraction

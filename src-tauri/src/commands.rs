@@ -1,10 +1,12 @@
 //! IPC surface. Commands translate arguments and call into `deepwork-core`; no logic here.
 
+use deepwork_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
 use deepwork_core::settings::{self, Settings};
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
-use crate::state::{now_ms, AppState};
+use crate::state::{now_ms, tz, AppState};
+use crate::{events, hotkeys, tray};
 
 #[derive(Debug, Serialize)]
 pub struct CommandError {
@@ -23,11 +25,19 @@ impl From<deepwork_core::Error> for CommandError {
 
 pub type CommandResult<T> = Result<T, CommandError>;
 
+/// After a write: the tray and other views must catch up.
+fn touched(app: &AppHandle, topic: &str) {
+    events::changed(app, topic);
+    tray::refresh(app);
+    crate::mini::sync(app);
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
     version: &'static str,
     data_dir: String,
+    dev: bool,
 }
 
 #[tauri::command]
@@ -35,6 +45,7 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
     AppInfo {
         version: env!("CARGO_PKG_VERSION"),
         data_dir: state.data_dir.display().to_string(),
+        dev: state.dev,
     }
 }
 
@@ -43,9 +54,488 @@ pub fn get_settings(state: State<'_, AppState>) -> CommandResult<Settings> {
     Ok(settings::load(state.db().conn())?)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedSettings {
+    settings: Settings,
+    /// Shortcuts the system refused, e.g. because another app holds them.
+    hotkey_errors: Vec<String>,
+}
+
 #[tauri::command]
-pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CommandResult<Settings> {
-    let mut db = state.db();
-    settings::save(&mut db, &settings, now_ms())?;
-    Ok(settings::load(db.conn())?)
+pub fn save_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: Settings,
+) -> CommandResult<SavedSettings> {
+    let saved = {
+        let mut db = state.db();
+        settings::save(&mut db, &settings, now_ms())?;
+        settings::load(db.conn())?
+    };
+    let hotkey_errors = hotkeys::apply(&app, &saved);
+    events::changed(&app, "settings");
+    Ok(SavedSettings {
+        settings: saved,
+        hotkey_errors,
+    })
+}
+
+#[tauri::command]
+pub fn session_current(state: State<'_, AppState>) -> CommandResult<Option<OpenSession>> {
+    Ok(sessions::current(&state.db(), now_ms())?)
+}
+
+#[tauri::command]
+pub fn session_start(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session: NewSession,
+) -> CommandResult<OpenSession> {
+    let open = sessions::start(&mut state.db(), session, now_ms(), &tz())?;
+    touched(&app, "sessions");
+    Ok(open)
+}
+
+#[tauri::command]
+pub fn session_pause(app: AppHandle, state: State<'_, AppState>) -> CommandResult<OpenSession> {
+    let open = sessions::pause(&mut state.db(), now_ms())?;
+    touched(&app, "sessions");
+    Ok(open)
+}
+
+#[tauri::command]
+pub fn session_resume(app: AppHandle, state: State<'_, AppState>) -> CommandResult<OpenSession> {
+    let open = sessions::resume(&mut state.db(), now_ms())?;
+    touched(&app, "sessions");
+    Ok(open)
+}
+
+#[tauri::command]
+pub fn session_end(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    abandoned: bool,
+) -> CommandResult<EndedSession> {
+    let ended = sessions::end(&mut state.db(), abandoned, now_ms())?;
+    touched(&app, "sessions");
+    Ok(ended)
+}
+
+#[tauri::command]
+pub fn session_log(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    entry: SessionLog,
+) -> CommandResult<Session> {
+    let session = sessions::log(&mut state.db(), &id, entry, now_ms())?;
+    touched(&app, "sessions");
+    Ok(session)
+}
+
+#[tauri::command]
+pub fn session_awaiting_log(state: State<'_, AppState>) -> CommandResult<Vec<EndedSession>> {
+    Ok(sessions::awaiting_log(&state.db())?)
+}
+
+#[tauri::command]
+pub fn session_recent(state: State<'_, AppState>, limit: i64) -> CommandResult<Vec<Session>> {
+    Ok(sessions::recent(&state.db(), limit)?)
+}
+
+#[tauri::command]
+pub fn session_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> CommandResult<()> {
+    sessions::delete(&mut state.db(), &id, now_ms())?;
+    touched(&app, "sessions");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn distraction_record(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    note: String,
+) -> CommandResult<()> {
+    sessions::record_distraction(&mut state.db(), &note, now_ms(), &tz())?;
+    touched(&app, "sessions");
+    Ok(())
+}
+
+use deepwork_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
+
+#[tauri::command]
+pub fn scoreboard_load(state: State<'_, AppState>) -> CommandResult<Scoreboard> {
+    Ok(scoreboard::load(&state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn goal_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    statement: String,
+) -> CommandResult<Goal> {
+    let goal = scoreboard::set_goal(&mut state.db(), &statement, now_ms(), &tz())?;
+    touched(&app, "scoreboard");
+    Ok(goal)
+}
+
+#[tauri::command]
+pub fn goal_history(state: State<'_, AppState>) -> CommandResult<Vec<Goal>> {
+    Ok(scoreboard::goal_history(&state.db())?)
+}
+
+/// `week_of` is any date (YYYY-MM-DD) in the week to change; omitted means this week.
+#[tauri::command]
+pub fn target_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    minutes: i64,
+    week_of: Option<String>,
+) -> CommandResult<WeekTarget> {
+    let week_of = week_of
+        .map(|d| {
+            d.parse()
+                .map_err(|_| deepwork_core::Error::invalid("Invalid date."))
+        })
+        .transpose()?;
+    let target = scoreboard::set_target(&mut state.db(), minutes, week_of, now_ms(), &tz())?;
+    touched(&app, "scoreboard");
+    Ok(target)
+}
+
+use deepwork_core::planner::{self, DayPlan, Draft};
+
+#[tauri::command]
+pub fn plan_load(
+    state: State<'_, AppState>,
+    date: Option<String>,
+    revision: Option<i64>,
+) -> CommandResult<DayPlan> {
+    Ok(planner::load(
+        &state.db(),
+        date.as_deref(),
+        revision,
+        now_ms(),
+        &tz(),
+    )?)
+}
+
+#[tauri::command]
+pub fn plan_save(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    blocks: Vec<Draft>,
+) -> CommandResult<()> {
+    planner::save(&mut state.db(), &date, blocks, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plan_replan(app: AppHandle, state: State<'_, AppState>) -> CommandResult<i64> {
+    let number = planner::replan(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(number)
+}
+
+#[tauri::command]
+pub fn plan_start_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    block_id: String,
+) -> CommandResult<OpenSession> {
+    let open = planner::start_block(&mut state.db(), &block_id, now_ms(), &tz())?;
+    touched(&app, "sessions");
+    Ok(open)
+}
+
+use deepwork_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
+use deepwork_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
+
+#[tauri::command]
+pub fn shutdown_state(state: State<'_, AppState>) -> CommandResult<ShutdownState> {
+    Ok(shutdown::state(&mut state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn shutdown_check(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    item_id: String,
+    checked: bool,
+) -> CommandResult<()> {
+    shutdown::set_checked(&mut state.db(), &item_id, checked, now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_complete(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    shutdown::complete(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_reopen(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    shutdown::reopen(&mut state.db(), now_ms(), &tz())?;
+    touched(&app, "shutdown");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn shutdown_set_items(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    items: Vec<ItemText>,
+) -> CommandResult<Vec<ShutdownItem>> {
+    let items = shutdown::set_items(&mut state.db(), items, now_ms())?;
+    touched(&app, "shutdown");
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn review_load(state: State<'_, AppState>) -> CommandResult<ReviewData> {
+    Ok(review::load(&mut state.db(), now_ms(), &tz())?)
+}
+
+#[tauri::command]
+pub fn review_save(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    input: ReviewInput,
+    complete: bool,
+) -> CommandResult<WeeklyReview> {
+    let r = review::save(&mut state.db(), input, complete, now_ms(), &tz())?;
+    touched(&app, "review");
+    if complete {
+        events::changed(&app, "scoreboard");
+    }
+    Ok(r)
+}
+
+#[tauri::command]
+pub fn plan_add_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block: Draft,
+) -> CommandResult<()> {
+    planner::add_block(&mut state.db(), &date, block, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plan_remove_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block_id: String,
+) -> CommandResult<()> {
+    planner::remove_block(&mut state.db(), &date, &block_id, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
+
+use deepwork_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+
+#[tauri::command]
+pub fn recurring_list(state: State<'_, AppState>) -> CommandResult<Vec<Recurring>> {
+    Ok(recurring::list(&state.db())?)
+}
+
+#[tauri::command]
+pub fn recurring_create(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block_id: String,
+    repeat: Repeat,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::create(&mut state.db(), &date, &block_id, repeat, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
+#[tauri::command]
+pub fn recurring_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    date: String,
+    block_id: String,
+    repeat: Repeat,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::update(
+        &mut state.db(),
+        &id,
+        &date,
+        &block_id,
+        repeat,
+        now_ms(),
+        &tz(),
+    )?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
+#[tauri::command]
+pub fn recurring_stop(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    from: String,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::stop(&mut state.db(), &id, &from, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
+use deepwork_core::blocking::{self, BlockEntry, Enforcement, EntryKind};
+
+#[tauri::command]
+pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
+    Ok(state.blocker().status())
+}
+
+#[tauri::command]
+pub fn blocklist_list(state: State<'_, AppState>) -> CommandResult<Vec<BlockEntry>> {
+    Ok(blocking::list(&state.db())?)
+}
+
+#[tauri::command]
+pub fn blocklist_add(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    kind: EntryKind,
+    value: String,
+) -> CommandResult<BlockEntry> {
+    let entry = blocking::add(&mut state.db(), kind, &value, now_ms())?;
+    touched(&app, "blocking");
+    Ok(entry)
+}
+
+#[tauri::command]
+pub fn blocklist_set_enabled(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> CommandResult<()> {
+    blocking::set_enabled(&mut state.db(), &id, enabled, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn blocklist_remove(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    blocking::remove(&mut state.db(), &id, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}
+
+use deepwork_core::transfer;
+use tauri::Manager;
+
+fn stamp() -> String {
+    chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
+}
+
+/// `DEEPWORK_EXPORT_DIR` (tests), else Downloads, else the data folder.
+fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
+    std::env::var_os("DEEPWORK_EXPORT_DIR")
+        .map(Into::into)
+        .or_else(|| app.path().download_dir().ok())
+        .unwrap_or_else(|| state.data_dir.join("exports"))
+}
+
+fn io_err(e: impl std::fmt::Display) -> CommandError {
+    deepwork_core::Error::invalid(e.to_string()).into()
+}
+
+#[tauri::command]
+pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
+    let doc = transfer::export_json(&state.db(), now_ms())?;
+    let dir = export_dir(&app, &state);
+    std::fs::create_dir_all(&dir).map_err(io_err)?;
+    let path = dir.join(format!("deepwork-export-{}.json", stamp()));
+    let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
+    std::fs::write(&path, text).map_err(io_err)?;
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
+    let dir = export_dir(&app, &state).join(format!("deepwork-csv-{}", stamp()));
+    transfer::export_csv(&state.db(), &dir)?;
+    Ok(dir.display().to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Imported {
+    rows: usize,
+    backup: String,
+}
+
+/// Replace all data with an export. The current database is backed up first.
+#[tauri::command]
+pub fn data_import_json(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    content: String,
+) -> CommandResult<Imported> {
+    let doc: serde_json::Value = serde_json::from_str(&content)
+        .map_err(|_| deepwork_core::Error::invalid("This file is not valid JSON."))?;
+    let backup = state
+        .data_dir
+        .join("backups")
+        .join(format!("before-import-{}.db", stamp()));
+    let rows = {
+        let mut db = state.db();
+        transfer::backup(&db, &backup)?;
+        transfer::import_json(&mut db, &doc)?
+    };
+    for topic in [
+        "sessions",
+        "settings",
+        "scoreboard",
+        "plan",
+        "shutdown",
+        "review",
+        "blocking",
+    ] {
+        events::changed(&app, topic);
+    }
+    tray::refresh(&app);
+    Ok(Imported {
+        rows,
+        backup: backup.display().to_string(),
+    })
+}
+
+#[tauri::command]
+pub fn mini_toggle(app: AppHandle) -> bool {
+    let shown = crate::mini::toggle(&app);
+    events::changed(&app, "mini");
+    shown
+}
+
+#[tauri::command]
+pub fn mini_visible(app: AppHandle) -> bool {
+    crate::mini::is_visible(&app)
+}
+
+/// From the mini window: bring the main window to the front.
+#[tauri::command]
+pub fn show_main(app: AppHandle) {
+    crate::actions::show_window(&app);
+    crate::mini::set_main_focused(&app, true);
 }

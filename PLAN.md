@@ -29,7 +29,13 @@ Acceptance
 - A setting changed in the UI survives a restart.
 - Migrations are tested (fresh DB, re-open is a no-op); every table has the sync columns (tested).
 
-## M2 — Deep sessions `[ ]`
+## M2 — Deep sessions `[x]`
+
+Built: session state machine in core (pauses as rows, heartbeat + crash recovery,
+one-open-session unique index, honest log limits), tray with live remaining time and
+controls, X11 global shortcuts + `--toggle/--distraction/--show` CLI for Wayland,
+end-of-session notification, immersive "deep water" running view. e2e verifies tray label
+via a fake SNI host and fires the real X11 shortcut via XTEST.
 
 Tasks
 
@@ -47,7 +53,12 @@ Acceptance
 - Only one session can be open at a time (enforced by the DB).
 - Tray shows remaining time and can start/stop.
 
-## M3 — Scoreboard `[ ]`
+## M3 — Scoreboard `[x]`
+
+Built: goals (with history) and per-week targets, pure scoring module (week totals,
+carry-forward targets, week streak, heat levels), scoreboard screen with goal hero,
+week bars vs target, stats and 12-week heatmap with tooltips and table view. e2e seeds 12
+weeks of data and verifies totals, streak stability when the target changes, and the heatmap.
 
 Tasks
 
@@ -60,7 +71,12 @@ Acceptance
 - Only logged deep minutes count. DST and week-boundary cases unit-tested.
 - Changing the target does not rewrite past weeks.
 
-## M4 — Time-block planner `[ ]`
+## M4 — Time-block planner `[x]`
+
+Built: revisions and blocks with stable keys, pure re-plan rules (lock past, split at now,
+no reaching back), vertical timeline with mouse create/move/resize and full keyboard
+control, revision browser, re-plan counts per day/week, start session from a deep block.
+e2e drives real mouse drags, re-plans at a fixed clock, browses history, starts a session.
 
 Tasks
 
@@ -74,7 +90,13 @@ Acceptance
 - Re-plan rules are pure and tested; every revision is retained and browsable.
 - Re-plan count visible for the day and week.
 
-## M5 — Shutdown ritual + weekly review `[ ]`
+## M5 — Shutdown ritual + weekly review `[x]`
+
+Built: editable shutdown checklist with daily ticks, tomorrow's plan preview, "Shutdown
+complete" with a calm full-screen state until the next day and an explicit way out;
+shutdown and review reminders; six-step weekly review (hours, best/worst, distraction
+patterns, reflection, next target, next week's deep blocks) with history. e2e uses a fake
+notification daemon to check reminders fire once and never after shutdown.
 
 Tasks
 
@@ -89,7 +111,13 @@ Acceptance
 - Shutdown state survives restart and lifts next morning (tested with injected clock).
 - Review day configurable; completed reviews browsable.
 
-## M6 — Distraction control `[ ]`
+## M6 — Distraction control `[x]`
+
+Built: research doc, `deepwork-blockd` (hosts helper with lease, strict validation,
+clear on start/stop, systemd unit with hardening), shared protocol crate, pure blocking
+policy (sessions and scheduled internet blocks), blocklist editor and live status, app
+stopping by process name, dry-run implementations. e2e: dry-run flow through the UI, and the
+real helper against a temp hosts file surviving a SIGKILL of the app.
 
 Tasks
 
@@ -105,7 +133,12 @@ Acceptance
 - Killing the app with SIGKILL during a session leaves nothing blocked after restart / lease expiry.
 - No system file is modified by dev or tests.
 
-## M7 — Export/import, settings, polish, packaging `[ ]`
+## M7 — Export/import, settings, polish, packaging `[x]`
+
+Built: lossless JSON export/import (with backup) and CSV export, "Your data" in Settings,
+keyboard help (`?`), Arch package (`make package`, verified by running e2e against the
+packaged binary), templated helper unit, desktop file, README with screenshots generated
+from demo data (`make screenshots`).
 
 Tasks
 
