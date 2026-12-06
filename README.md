@@ -6,6 +6,8 @@ and end the workday with a shutdown ritual. Linux first (Arch, Hyprland), built 
 Tauri 2, React and SQLite. No accounts, no telemetry, your data in a local SQLite file you
 can export at any time.
 
+P.S. This project is entirely vibe coded (not agentic coded) so I don't take any responsibility if anyone use it
+
 ![A deep session in progress](docs/screenshots/session.png)
 
 ## What it does
