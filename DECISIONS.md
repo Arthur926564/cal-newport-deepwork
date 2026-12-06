@@ -244,6 +244,12 @@ So you can use the installed app while it is being developed:
   When paused the water goes stiller and "Paused" shows beside the controls.
 - Icon buttons (pause/resume, open) and an "Urge n" tally, round hover targets. Only the
   controls are muted now; the old version dimmed everything to 55 % and looked washed out.
+- **Half the height** (2026-12-06, on request): one line, 320 × 48 instead of 280 × 96.
+  Minutes, then the intention on one line (full text on hover). The controls appear only
+  on hover, taking room from the intention, so at rest the intention gets the full width.
+  "Paused" shows at rest. The water keeps rising from the bottom but without a surface
+  line, which struck through the text at this height. Your `hyprland.lua` rule must say
+  `size = "320 48"` (README updated).
 
 ## D25 — Weekly repeating blocks and commitments (2026-12-06)
 

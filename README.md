@@ -79,8 +79,8 @@ hl.window_rule({
     match = { title = "^Deep Work mini$" },
     float            = true,
     pin              = true,
-    size             = "280 96",
-    move             = "monitor_w-300 50",
+    size             = "320 48",
+    move             = "monitor_w-340 50",
     no_initial_focus = true,
     border_size      = 0,
     no_shadow        = true,
@@ -88,8 +88,8 @@ hl.window_rule({
 ```
 
 With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, deepwork --mini`
-and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `size 280 96`,
-`move 100%-300 50`, `noinitialfocus`). On X11 desktops the shortcuts work out of the box
+and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `size 320 48`,
+`move 100%-340 50`, `noinitialfocus`). On X11 desktops the shortcuts work out of the box
 (configurable in Settings), and the mini window stays on top without any rule.
 
 ## Mini window
@@ -98,8 +98,8 @@ and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `s
 
 During a session, a small window with your intention and the **minutes** left (no ticking
 seconds) appears whenever the main window isn't in front, and goes away when you come back
-or the session ends. It's dim until you hover it, has Pause, _Urge_ and open buttons, and
-never takes keyboard focus. Toggle it with `M`, the tray, or `deepwork --mini`; turn the
+or the session ends. It's one thin line that slowly fills with "water" as the session goes;
+hover it for the Pause, _Urge_ and open buttons. It never takes keyboard focus. Toggle it with `M`, the tray, or `deepwork --mini`; turn the
 automatic behaviour off in Settings.
 
 ## Keyboard

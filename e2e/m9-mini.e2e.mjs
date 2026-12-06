@@ -26,7 +26,9 @@ test("mini window: minutes only, controls the session, follows it", async () => 
     await app.waitForText("Write the parser tests", "[data-testid=mini-intention]");
     const time = await app.text("[data-testid=mini-time]");
     assert.match(time, /^2[45]$/, "minutes only, no seconds");
-    assert.ok((await app.text("body")).includes("min left"));
+    assert.ok((await app.text("body")).includes("min"));
+    // One line, half the old height.
+    assert.equal(await app.execute("return window.innerHeight"), 48);
     await app.screenshot("m9-mini");
 
     await app.clickButton("Urge");
@@ -34,6 +36,9 @@ test("mini window: minutes only, controls the session, follows it", async () => 
     await app.clickButton("Pause");
     await app.waitForText("Paused");
     await app.screenshot("m9-mini-paused");
+    // Reaching for it brings the controls; the intention makes room.
+    await app.hover("[data-testid=mini-intention]");
+    await app.screenshot("m9-mini-hover");
 
     // The main window saw both.
     await app.switchTo("main");

@@ -47,7 +47,7 @@ pub fn should_show(
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(TITLE)
-        .inner_size(280.0, 96.0)
+        .inner_size(320.0, 48.0)
         .resizable(false)
         .decorations(false)
         .skip_taskbar(true)
