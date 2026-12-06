@@ -47,8 +47,9 @@ pub fn should_show(
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(TITLE)
-        .inner_size(280.0, 96.0)
-        .resizable(false)
+        // Not `.resizable(false)`: GTK would then pin the window to WebKit's natural size,
+        // 200 px tall, whatever size is asked for. It has no frame to resize it by anyway.
+        .inner_size(320.0, 48.0)
         .decorations(false)
         .skip_taskbar(true)
         .always_on_top(true)

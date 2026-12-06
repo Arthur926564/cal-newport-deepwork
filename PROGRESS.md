@@ -37,6 +37,8 @@ nothing outside the project was modified (`/etc/hosts` untouched).
 - **Light, dark or system theme** (D23) under Settings → Appearance; applies instantly.
 - **Mini window restyle** (D24): big minutes, intention in serif, the window fills with water
   as the session goes.
+- **Mini window half as tall** (D24): one 320 × 48 line, controls on hover. Update the
+  `size` in your Hyprland rule to `"320 48"` (and `move` to `"monitor_w-340 50"`).
 - **Repeating blocks and commitments** (D25): "Repeat weekly…" on any block (e.g. TA CS-200,
   Tuesdays 14:15–16:00, 14 weeks). Days fill in when you open them; editing a copy and
   choosing "Apply to this and following" updates the rest; the past never changes. A new

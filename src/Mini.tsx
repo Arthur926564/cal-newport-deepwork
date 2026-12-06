@@ -5,11 +5,12 @@ import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
 import { useNow } from "./lib/useNow";
 import { useSessionState } from "./lib/useSessionState";
 
-const STATE_NOTE = { left: "min left", up: "time's up", over: "min over" } as const;
+const UNIT = { left: "min", up: "min left", over: "min over" } as const;
 
 /**
- * The mini window: your intention and the minutes left, nothing that ticks every second.
- * The window fills with water from the bottom as focus time accrues, about a pixel a minute.
+ * The mini window: one line, 48 px tall. Minutes left and your intention; nothing ticks
+ * every second. The window fills with water from the bottom as focus time accrues. The
+ * controls appear when you reach for them, so at rest the intention gets the room.
  */
 export function Mini() {
   const { open } = useSessionState();
@@ -28,66 +29,64 @@ export function Mini() {
       data-paused={paused || undefined}
       className="bg-paper text-ink group relative isolate h-full overflow-hidden select-none"
     >
-      {/* Risen water: how much of the planned time you have spent under. */}
+      {/* Risen water: how much of the planned time you have spent under. A tint without a
+          surface line, which would strike through the text in a window this thin. */}
       <div
         aria-hidden
         data-testid="mini-water"
-        className="absolute inset-x-0 bottom-0 -z-10 border-t transition-[height] duration-1000 ease-out"
+        className="absolute inset-x-0 bottom-0 -z-10 transition-[height] duration-1000 ease-out"
         style={{
           height: `${progress * 100}%`,
-          background: `color-mix(in srgb, var(--deep) ${paused ? 7 : 13}%, var(--paper))`,
-          borderColor: `color-mix(in srgb, var(--deep) ${paused ? 25 : 55}%, transparent)`,
+          background: `color-mix(in srgb, var(--deep) ${paused ? 8 : 17}%, var(--paper))`,
         }}
       />
 
-      <div className="grid h-full grid-cols-[4.25rem_1fr] gap-x-3 py-3 pr-2.5 pl-4">
-        <div className={`flex flex-col gap-1.5 ${paused ? "text-muted" : ""}`}>
-          <p
-            className="text-[2.5rem] leading-[0.85] font-light tracking-tight whitespace-nowrap"
+      <div className="flex h-full items-center gap-3 pr-2 pl-3.5">
+        <p
+          className={`flex shrink-0 items-baseline gap-1 whitespace-nowrap ${paused ? "text-muted" : ""}`}
+        >
+          <span
+            className="text-[1.7rem] leading-none font-light tracking-tight"
             data-testid="mini-time"
           >
             {left.state === "over" ? `+${left.minutes}` : left.minutes}
-          </p>
-          <p className="text-muted text-xs leading-none whitespace-nowrap">
-            {STATE_NOTE[left.state]}
-          </p>
-        </div>
-
-        <div className="flex min-w-0 flex-col justify-between">
-          <p
-            className="words line-clamp-2 pt-0.5 pr-1.5 text-[0.9rem] leading-snug"
-            title={open.session.intention}
-            data-testid="mini-intention"
+          </span>
+          <span className="text-muted text-[0.7rem]">{UNIT[left.state]}</span>
+        </p>
+        <span aria-hidden className="bg-rule h-5 w-px shrink-0" />
+        <p
+          className="words min-w-0 flex-1 truncate text-[0.9rem]"
+          title={open.session.intention}
+          data-testid="mini-intention"
+        >
+          {open.session.intention}
+        </p>
+        {paused && (
+          <span
+            className="text-muted shrink-0 text-xs group-hover:hidden"
+            data-testid="mini-paused"
           >
-            {open.session.intention}
-          </p>
-          <div className="text-muted flex items-center gap-0.5">
-            {paused && (
-              <span className="mr-auto text-xs" data-testid="mini-paused">
-                Paused
-              </span>
-            )}
-            <span className="ml-auto" />
-            <MiniButton
-              label="Log an urge you resisted"
-              onClick={() => run(api.recordDistraction())}
-            >
-              <span className="px-0.5 text-xs">
-                Urge <span data-testid="mini-urges">{open.distractionCount}</span>
-              </span>
-            </MiniButton>
-            <MiniButton
-              label={paused ? "Resume" : "Pause"}
-              onClick={() => run(paused ? api.resumeSession() : api.pauseSession())}
-            >
-              {paused ? <PlayIcon /> : <PauseIcon />}
-              <span className="sr-only">{paused ? "Resume" : "Pause"}</span>
-            </MiniButton>
-            <MiniButton label="Open Deep Work" onClick={() => run(api.showMain())}>
-              <OpenIcon />
-              <span className="sr-only">Open</span>
-            </MiniButton>
-          </div>
+            Paused
+          </span>
+        )}
+        {/* In the layout only on hover: buttons work without focus (D22), JS clicks too. */}
+        <div className="text-muted hidden shrink-0 items-center gap-0.5 group-hover:flex">
+          <MiniButton label="Log an urge you resisted" onClick={() => run(api.recordDistraction())}>
+            <span className="px-0.5 text-xs">
+              Urge <span data-testid="mini-urges">{open.distractionCount}</span>
+            </span>
+          </MiniButton>
+          <MiniButton
+            label={paused ? "Resume" : "Pause"}
+            onClick={() => run(paused ? api.resumeSession() : api.pauseSession())}
+          >
+            {paused ? <PlayIcon /> : <PauseIcon />}
+            <span className="sr-only">{paused ? "Resume" : "Pause"}</span>
+          </MiniButton>
+          <MiniButton label="Open Deep Work" onClick={() => run(api.showMain())}>
+            <OpenIcon />
+            <span className="sr-only">Open</span>
+          </MiniButton>
         </div>
       </div>
     </div>
