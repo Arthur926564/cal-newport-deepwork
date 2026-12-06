@@ -113,6 +113,8 @@ pub struct DeepBlock {
 pub struct PlannedDay {
     pub date: String,
     pub deep_blocks: Vec<DeepBlock>,
+    /// Lectures, TA hours and other fixed time: the deep blocks fit around these.
+    pub commitments: Vec<DeepBlock>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -185,19 +187,22 @@ pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> 
     let mut next_week = Vec::new();
     for d in score::days_of_week(next) {
         let plan = planner::load(db, Some(&d.to_string()), None, now, tz)?;
-        next_week.push(PlannedDay {
-            date: d.to_string(),
-            deep_blocks: plan
-                .blocks
-                .into_iter()
-                .filter(|b| b.kind == BlockKind::Deep)
+        let of_kind = |kind: BlockKind| {
+            plan.blocks
+                .iter()
+                .filter(|b| b.kind == kind)
                 .map(|b| DeepBlock {
-                    id: b.id,
-                    title: b.title,
+                    id: b.id.clone(),
+                    title: b.title.clone(),
                     start_min: b.start_min,
                     end_min: b.end_min,
                 })
-                .collect(),
+                .collect()
+        };
+        next_week.push(PlannedDay {
+            date: d.to_string(),
+            deep_blocks: of_kind(BlockKind::Deep),
+            commitments: of_kind(BlockKind::Commitment),
         });
     }
     Ok(ReviewData {

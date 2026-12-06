@@ -18,6 +18,7 @@ fn d(kind: BlockKind, title: &str, start: i64, end: i64) -> Draft {
         title: title.into(),
         start_min: start,
         end_min: end,
+        recurring_id: None,
     }
 }
 
@@ -31,6 +32,7 @@ fn drafts(p: &DayPlan) -> Vec<Draft> {
             title: b.title.clone(),
             start_min: b.start_min,
             end_min: b.end_min,
+            recurring_id: b.recurring_id.clone(),
         })
         .collect()
 }

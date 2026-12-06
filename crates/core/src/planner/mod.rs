@@ -5,6 +5,7 @@
 //! copied to be redrawn. Past days are read-only.
 
 pub mod plan;
+pub mod recurring;
 
 use chrono::{NaiveDate, TimeZone, Timelike};
 use rusqlite::Connection;
@@ -36,6 +37,7 @@ entity! {
         pub title: String,
         pub start_min: i64,
         pub end_min: i64,
+        pub recurring_id: Option<String>,
     }
 }
 
@@ -48,6 +50,7 @@ impl Block {
             title: self.title.clone(),
             start_min: self.start_min,
             end_min: self.end_min,
+            recurring_id: self.recurring_id.clone(),
         }
     }
 }
@@ -72,6 +75,8 @@ pub struct PlanBlock {
     pub title: String,
     pub start_min: i64,
     pub end_min: i64,
+    /// The weekly rule this block was copied from.
+    pub recurring_id: Option<String>,
     pub locked: bool,
     pub sessions: Vec<BlockSession>,
 }
@@ -160,6 +165,7 @@ fn insert_block(conn: &Connection, revision_id: &str, d: &Draft, now: i64) -> Re
         title: d.title.trim().to_owned(),
         start_min: d.start_min,
         end_min: d.end_min,
+        recurring_id: d.recurring_id.clone(),
     };
     repo::insert(conn, &block)?;
     Ok(block)
@@ -206,7 +212,12 @@ pub fn load<Tz: TimeZone>(
         None => c.today,
     };
     let date = day.to_string();
-    let revs = revisions(conn, &date)?;
+    let mut revs = revisions(conn, &date)?;
+    if revs.is_empty() && day >= c.today {
+        // Opening a day plans it from your weekly rules, once.
+        recurring::fill(conn, day, &c, now)?;
+        revs = revisions(conn, &date)?;
+    }
     let latest = revs.last().map_or(0, |r| r.number);
     let shown = revision.unwrap_or(latest).clamp(0, latest);
     let rev = revs.iter().find(|r| r.number == shown);
@@ -231,6 +242,7 @@ pub fn load<Tz: TimeZone>(
                 title: b.title,
                 start_min: b.start_min,
                 end_min: b.end_min,
+                recurring_id: b.recurring_id,
                 locked,
             });
         }
@@ -327,7 +339,12 @@ pub fn save<Tz: TimeZone>(
                     if d.id.is_some() {
                         return Err(Error::conflict("The plan changed elsewhere. Reload it."));
                     }
-                    insert_block(conn, &rev.meta.id, d, now)?;
+                    // Only rules link blocks to themselves.
+                    let fresh = Draft {
+                        recurring_id: None,
+                        ..(*d).clone()
+                    };
+                    insert_block(conn, &rev.meta.id, &fresh, now)?;
                 }
             }
         }
@@ -359,11 +376,13 @@ pub fn add_block<Tz: TimeZone>(
             title: b.title.clone(),
             start_min: b.start_min,
             end_min: b.end_min,
+            recurring_id: b.recurring_id.clone(),
         })
         .collect();
     blocks.push(Draft {
         id: None,
         key: None,
+        recurring_id: None,
         ..block
     });
     save(db, date, blocks, now, tz)
@@ -389,6 +408,7 @@ pub fn remove_block<Tz: TimeZone>(
             title: b.title.clone(),
             start_min: b.start_min,
             end_min: b.end_min,
+            recurring_id: b.recurring_id.clone(),
         })
         .collect();
     save(db, date, blocks, now, tz)

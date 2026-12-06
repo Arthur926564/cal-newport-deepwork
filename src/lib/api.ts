@@ -22,6 +22,9 @@ import type { OpenSession } from "../bindings/OpenSession";
 import type { Session } from "../bindings/Session";
 import type { SessionLog } from "../bindings/SessionLog";
 import type { Settings } from "../bindings/Settings";
+import type { Recurring } from "../bindings/Recurring";
+import type { RecurringChange } from "../bindings/RecurringChange";
+import type { Repeat } from "../bindings/Repeat";
 
 export interface AppInfo {
   version: string;
@@ -78,6 +81,17 @@ export const api = {
   addBlock: (date: string, block: Draft) => invoke<null>("plan_add_block", { date, block }),
   removeBlock: (date: string, blockId: string) =>
     invoke<null>("plan_remove_block", { date, blockId }),
+
+  recurringList: () => invoke<Recurring[]>("recurring_list"),
+  /** Make a block of `date`'s plan repeat weekly from that day. */
+  recurringCreate: (date: string, blockId: string, repeat: Repeat) =>
+    invoke<RecurringChange>("recurring_create", { date, blockId, repeat }),
+  /** Give the rule this block's title, kind and times; upcoming untouched copies follow. */
+  recurringUpdate: (id: string, date: string, blockId: string, repeat: Repeat) =>
+    invoke<RecurringChange>("recurring_update", { id, date, blockId, repeat }),
+  /** Stop repeating from `from` on (that day's copy goes too). */
+  recurringStop: (id: string, from: string) =>
+    invoke<RecurringChange>("recurring_stop", { id, from }),
 
   shutdownState: () => invoke<ShutdownState>("shutdown_state"),
   shutdownCheck: (itemId: string, checked: boolean) =>

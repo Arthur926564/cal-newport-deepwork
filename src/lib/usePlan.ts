@@ -15,6 +15,7 @@ export const toDraft = (b: PlanBlock): Draft => ({
   title: b.title,
   startMin: b.startMin,
   endMin: b.endMin,
+  recurringId: b.recurringId ?? undefined,
 });
 
 /**
@@ -28,6 +29,7 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   const [error, setError] = useState<string>();
   const pending = useRef<{ date: string; blocks: Draft[] }>(undefined);
   const saving = useRef(false);
+  const flushing = useRef<Promise<void>>(undefined);
 
   const reload = useCallback(() => {
     api.loadPlan(date, revision).then(
@@ -44,7 +46,7 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   useChanged(["plan", "sessions", "settings"], reload);
 
   const flush = useCallback(async () => {
-    if (saving.current) return;
+    if (saving.current) return flushing.current;
     saving.current = true;
     try {
       for (let next = pending.current; next; next = pending.current) {
@@ -66,10 +68,15 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
       setDrafts(next);
       setError(undefined);
       pending.current = { date: plan.date, blocks: next };
-      void flush();
+      flushing.current = flush();
     },
     [plan, flush],
   );
 
-  return { plan, drafts, error, setError, commit, reload };
+  /** Resolves once every edit made so far has reached the backend. */
+  const saved = useCallback(async () => {
+    await flushing.current;
+  }, []);
+
+  return { plan, drafts, error, setError, commit, reload, saved };
 }

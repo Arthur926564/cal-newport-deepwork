@@ -9,6 +9,9 @@ import { isTyping } from "../lib/nav";
 import { parseDate } from "../lib/scoreboard";
 import { STEP, clockLabel, cycleKind, moveBlock, nextGap, resizeBlock } from "../lib/timeline";
 import { blockRef, usePlan } from "../lib/usePlan";
+import { addDays } from "../lib/recurring";
+import { useChanged } from "../lib/useChanged";
+import { useQuery } from "../lib/useQuery";
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH = [
@@ -47,7 +50,9 @@ export function PlanView({
 }) {
   const [date, setDate] = useState<string | undefined>(initialDate);
   const [revision, setRevision] = useState<number>();
-  const { plan, drafts, error, setError, commit } = usePlan(date, revision);
+  const { plan, drafts, error, setError, commit, saved } = usePlan(date, revision);
+  const rules = useQuery(api.recurringList);
+  useChanged(["plan"], rules.reload);
   const [selected, setSelected] = useState<string>();
   const titleRef = useRef<HTMLInputElement>(null);
   const [focusTitle, setFocusTitle] = useState(0);
@@ -89,6 +94,12 @@ export function PlanView({
   const remove = () => {
     commit(others());
     setSelected(undefined);
+  };
+  const rule = rules.data?.find((r) => r.id === sel?.recurringId);
+  const removeLater = () => {
+    if (!plan || !rule) return;
+    setSelected(undefined);
+    void run(saved().then(() => api.recurringStop(rule.id, plan.date)));
   };
   const addBlock = () => {
     if (!plan || !bounds) return;
@@ -236,14 +247,22 @@ export function PlanView({
             plan={plan}
             block={sel}
             info={info}
+            rule={rule}
             canStart={canStart}
             titleRef={titleRef}
             onChange={replace}
             onDelete={remove}
+            onDeleteLater={removeLater}
             onStart={start}
+            beforeSave={saved}
           />
         ) : (
-          <DaySummary plan={plan} drafts={drafts} />
+          <DaySummary
+            plan={plan}
+            drafts={drafts}
+            rules={rules.data ?? []}
+            onStopRule={(r) => void run(api.recurringStop(r.id, addDays(plan.today, 1)))}
+          />
         )}
       </aside>
     </div>

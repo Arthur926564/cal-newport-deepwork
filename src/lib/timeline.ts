@@ -5,12 +5,13 @@ import type { Draft } from "../bindings/Draft";
 export const PX_PER_MIN = 1.2;
 export const SNAP = 5;
 export const STEP = 15;
-export const KINDS: BlockKind[] = ["deep", "shallow", "break", "admin"];
+export const KINDS: BlockKind[] = ["deep", "shallow", "break", "admin", "commitment"];
 export const KIND_LABEL: Record<BlockKind, string> = {
   deep: "Deep",
   shallow: "Shallow",
   break: "Break",
   admin: "Admin",
+  commitment: "Commitment",
 };
 
 export interface Bounds {
@@ -108,7 +109,13 @@ export function cycleKind(kind: BlockKind): BlockKind {
 
 /** Minutes of each kind, for the day's summary. */
 export function totals(blocks: Draft[]): Record<BlockKind, number> {
-  const out: Record<BlockKind, number> = { deep: 0, shallow: 0, break: 0, admin: 0 };
+  const out: Record<BlockKind, number> = {
+    deep: 0,
+    shallow: 0,
+    break: 0,
+    admin: 0,
+    commitment: 0,
+  };
   for (const b of blocks) out[b.kind] += duration(b);
   return out;
 }

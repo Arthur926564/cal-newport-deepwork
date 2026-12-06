@@ -2,4 +2,8 @@
 import type { BlockKind } from "./BlockKind";
 import type { BlockSession } from "./BlockSession";
 
-export type PlanBlock = { id: string, key: string, kind: BlockKind, title: string, startMin: number, endMin: number, locked: boolean, sessions: Array<BlockSession>, };
+export type PlanBlock = { id: string, key: string, kind: BlockKind, title: string, startMin: number, endMin: number, 
+/**
+ * The weekly rule this block was copied from.
+ */
+recurringId: string | null, locked: boolean, sessions: Array<BlockSession>, };

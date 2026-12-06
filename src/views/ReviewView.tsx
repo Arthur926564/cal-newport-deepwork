@@ -295,21 +295,39 @@ function PlanStep({ data }: { data: ReviewData }) {
           <li key={day.date} className="grid grid-cols-[7rem_1fr] gap-4 py-3">
             <span className="text-muted pt-1">{shortDate(day.date)}</span>
             <div className="grid gap-2">
-              {day.deepBlocks.map((b) => (
-                <div key={b.id} className="flex items-center gap-3">
-                  <span className="bg-deep inline-block size-2 rounded-full" aria-hidden />
-                  <span>
-                    {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-muted cursor-pointer text-sm hover:underline"
-                    onClick={() => void api.removeBlock(day.date, b.id)}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
+              {[
+                ...day.commitments.map((b) => ({ ...b, fixed: true })),
+                ...day.deepBlocks.map((b) => ({ ...b, fixed: false })),
+              ]
+                .sort((a, b) => a.startMin - b.startMin)
+                .map((b) =>
+                  b.fixed ? (
+                    // Fixed time, shown so the deep blocks can be placed around it.
+                    <div key={b.id} className="text-muted flex items-center gap-3">
+                      <span
+                        className="kind-commitment inline-block size-2 rounded-full"
+                        aria-hidden
+                      />
+                      <span data-testid="review-commitment">
+                        {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title || "Commitment"}
+                      </span>
+                    </div>
+                  ) : (
+                    <div key={b.id} className="flex items-center gap-3">
+                      <span className="bg-deep inline-block size-2 rounded-full" aria-hidden />
+                      <span>
+                        {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title}
+                      </span>
+                      <button
+                        type="button"
+                        className="text-muted cursor-pointer text-sm hover:underline"
+                        onClick={() => void api.removeBlock(day.date, b.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ),
+                )}
               <AddDeepBlock date={day.date} />
             </div>
           </li>

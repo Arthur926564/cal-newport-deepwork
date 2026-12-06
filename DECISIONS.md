@@ -245,6 +245,35 @@ So you can use the installed app while it is being developed:
 - Icon buttons (pause/resume, open) and an "Urge n" tally, round hover targets. Only the
   controls are muted now; the old version dimmed everything to 55 % and looked washed out.
 
+## D25 — Weekly repeating blocks and commitments (2026-12-06)
+
+- **Commitment**, a fifth block kind, for fixed time (lectures, TA hours, meetings), as in
+  Newport's planner where appointments go in first. Drawn hatched. Never deep, never starts
+  a session, counted apart in the day's totals, shown in the weekly review's "next week"
+  step so deep blocks are placed around it.
+- **A rule copies its block into days; it is not a calendar layer.** `recurring_blocks`
+  holds the rule (kind, title, times, ISO weekdays, first and last day). Opening a day from
+  today on that has no plan yet fills it from the rules (`recurring::fill`, called by
+  `planner::load`); from then on the copies are ordinary blocks with
+  `plan_blocks.recurring_id`. Re-plans, locking and session links needed no change.
+  Rejected: computing occurrences on the fly (needs an exceptions table and special cases
+  for re-plans and sessions).
+- **Never rewrite the past:** past days are never filled or changed, and a day that was
+  never opened stays empty once it is past.
+- **Changing a rule** ("Apply to this and following", from a copy): from that day on,
+  copies nobody edited follow. Edits on the rule's first day or today change it in place;
+  edits on a later day split it (the old rule ends the day before, a new one starts there),
+  as calendars do for "this and following". A copy deleted for one day stays deleted. A
+  copy already under way today is left alone.
+- **Stopping:** "Delete this and later" ends the rule the day before, removing that day's
+  copy even if edited (unless it is locked or already over). "Stop" in the day summary
+  stops it after today.
+- **Collisions:** a rule's block is never squeezed in. On already-planned days it is skipped
+  and the days are reported ("Not added on Tue 15 Dec"). When two rules collide on a new
+  day, commitments win, then the older rule.
+- Migration 0007 rebuilds `plan_blocks` (SQLite can't change a `CHECK`) to allow the new
+  kind; a test proves existing blocks, soft-deleted ones included, come through.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
@@ -274,3 +303,10 @@ So you can use the installed app while it is being developed:
   publish it.
 - **Q15.** Should the mini window (and sessions) follow the light theme instead of always
   going deep water? I kept deep water as the session signature (D23); it is a CSS change.
+- **Q16.** Repeats are weekly on chosen weekdays, for N weeks or with no end (D25). Every
+  other week, or skipping a reading week in one go, would come next if you need them;
+  deleting one copy covers a single skipped week today.
+- **Q17.** One "Commitment" kind for lectures and TA work alike; the title tells them apart.
+  Say if you want them separated (for example in the weekly review).
+- **Q18.** Importing a timetable from an `.ics` file (your course schedule) is not built.
+  It would create rules like the ones above.

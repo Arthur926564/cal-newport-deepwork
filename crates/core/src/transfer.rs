@@ -109,7 +109,7 @@ mod tests {
 
     use super::*;
     use crate::blocking::{self, EntryKind};
-    use crate::planner::{self, BlockKind, Draft};
+    use crate::planner::{self, recurring, BlockKind, Draft};
     use crate::sessions::{self, NewSession, SessionLog};
     use crate::{review, scoreboard, settings, shutdown};
 
@@ -133,12 +133,33 @@ mod tests {
                 title: "Write, \"quoted\"\nline".into(),
                 start_min: 600,
                 end_min: 660,
+                recurring_id: None,
             }],
             T,
             &Utc,
         )
         .unwrap();
         planner::replan(&mut db, T + 60_000, &Utc).unwrap();
+        let ta = Draft {
+            id: None,
+            key: None,
+            kind: BlockKind::Commitment,
+            title: "TA CS-200".into(),
+            start_min: 855,
+            end_min: 960,
+            recurring_id: None,
+        };
+        planner::save(&mut db, "2026-12-08", vec![ta], T, &Utc).unwrap();
+        let ta_id = planner::load(&db, Some("2026-12-08"), None, T, &Utc)
+            .unwrap()
+            .blocks[0]
+            .id
+            .clone();
+        let weekly = recurring::Repeat {
+            weekdays: vec![2],
+            ends_on: Some("2026-12-22".into()),
+        };
+        recurring::create(&mut db, "2026-12-08", &ta_id, weekly, T, &Utc).unwrap();
         let id = sessions::start(
             &mut db,
             NewSession {
@@ -270,7 +291,7 @@ mod tests {
         assert_eq!(files.len(), bulk::tables(db.conn()).unwrap().len());
         let blocks = std::fs::read_to_string(dir.path().join("plan_blocks.csv")).unwrap();
         assert!(blocks.starts_with(
-            "id,created_at,updated_at,deleted_at,revision_id,key,kind,title,start_min,end_min\n"
+            "id,created_at,updated_at,deleted_at,revision_id,key,kind,title,start_min,end_min,recurring_id\n"
         ));
         assert!(blocks.contains("\"Write, \"\"quoted\"\"\nline\""));
         let sessions = std::fs::read_to_string(dir.path().join("sessions.csv")).unwrap();

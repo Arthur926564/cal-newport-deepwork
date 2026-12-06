@@ -2,26 +2,37 @@ import { useState } from "react";
 import type { DayPlan } from "../../bindings/DayPlan";
 import type { Draft } from "../../bindings/Draft";
 import type { PlanBlock } from "../../bindings/PlanBlock";
+import type { Recurring } from "../../bindings/Recurring";
+import { describeRule } from "../../lib/recurring";
 import { formatMinutes } from "../../lib/session";
 import { KINDS, KIND_LABEL, clockLabel, duration, parseClock, totals } from "../../lib/timeline";
+import { RepeatSection } from "./RepeatSection";
 
 export function BlockPanel({
   plan,
   block,
   info,
+  rule,
   canStart,
   onChange,
   onDelete,
+  onDeleteLater,
   onStart,
+  beforeSave,
   titleRef,
 }: {
   plan: DayPlan;
   block: Draft;
   info: PlanBlock | undefined;
+  /** The weekly rule this block came from. */
+  rule: Recurring | undefined;
   canStart: boolean;
   onChange: (next: Draft) => void;
   onDelete: () => void;
+  /** Delete this block and stop its rule from this day on. */
+  onDeleteLater: () => void;
   onStart: () => void;
+  beforeSave: () => Promise<void>;
   titleRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const locked = !plan.editable || (info?.locked ?? false);
@@ -93,6 +104,15 @@ export function BlockPanel({
           {formatMinutes(info.sessions.reduce((s, x) => s + (x.loggedMinutes ?? 0), 0))} logged
         </p>
       )}
+      {!locked && (
+        <RepeatSection
+          key={`${block.id ?? ""}${rule?.id ?? ""}`}
+          date={plan.date}
+          block={block}
+          rule={rule}
+          beforeSave={beforeSave}
+        />
+      )}
       {locked ? (
         <p className="text-muted text-sm">
           {plan.editable
@@ -107,8 +127,13 @@ export function BlockPanel({
             </button>
           )}
           <button type="button" className="btn btn-danger" onClick={onDelete}>
-            Delete <kbd>Del</kbd>
+            {rule ? "Delete this day" : "Delete"} <kbd>Del</kbd>
           </button>
+          {rule && (
+            <button type="button" className="btn btn-danger" onClick={onDeleteLater}>
+              Delete this and later
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -150,8 +175,20 @@ function TimeField({
   );
 }
 
-export function DaySummary({ plan, drafts }: { plan: DayPlan; drafts: Draft[] }) {
+export function DaySummary({
+  plan,
+  drafts,
+  rules,
+  onStopRule,
+}: {
+  plan: DayPlan;
+  drafts: Draft[];
+  rules: Recurring[];
+  onStopRule: (rule: Recurring) => void;
+}) {
   const t = totals(drafts);
+  // Still repeating from today on.
+  const active = rules.filter((r) => !r.endsOn || r.endsOn >= plan.today);
   return (
     <div className="grid gap-5">
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -166,6 +203,34 @@ export function DaySummary({ plan, drafts }: { plan: DayPlan; drafts: Draft[] })
         <dt className="text-muted">This week</dt>
         <dd data-testid="replans-week">{plan.replansWeek}</dd>
       </dl>
+      {active.length > 0 && (
+        <section aria-label="Repeating blocks" className="grid gap-2 text-sm">
+          <h2 className="text-sm">Repeating</h2>
+          <ul className="grid gap-2.5">
+            {active.map((r) => (
+              <li key={r.id} className="grid gap-0.5" data-testid="rule">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate">
+                    {r.title || KIND_LABEL[r.kind]}{" "}
+                    <span className="text-muted">
+                      {clockLabel(r.startMin)}–{clockLabel(r.endMin)}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    title="Stop after today: upcoming copies you haven't changed go"
+                    className="text-muted shrink-0 cursor-pointer hover:underline"
+                    onClick={() => onStopRule(r)}
+                  >
+                    Stop
+                  </button>
+                </span>
+                <span className="text-muted">{describeRule(r)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="text-muted grid gap-1.5 text-sm">
         <p>
           Drag on the timeline to add a block. Drag a block to move it, its bottom edge to resize

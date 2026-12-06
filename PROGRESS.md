@@ -37,6 +37,10 @@ nothing outside the project was modified (`/etc/hosts` untouched).
 - **Light, dark or system theme** (D23) under Settings → Appearance; applies instantly.
 - **Mini window restyle** (D24): big minutes, intention in serif, the window fills with water
   as the session goes.
+- **Repeating blocks and commitments** (D25): "Repeat weekly…" on any block (e.g. TA CS-200,
+  Tuesdays 14:15–16:00, 14 weeks). Days fill in when you open them; editing a copy and
+  choosing "Apply to this and following" updates the rest; the past never changes. A new
+  hatched "Commitment" kind for lectures and TA hours, also shown in the weekly review.
 
 ## You need to do (5 minutes)
 

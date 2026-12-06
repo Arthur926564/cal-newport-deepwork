@@ -13,6 +13,7 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0004_planner.sql")),
     M::up(include_str!("../migrations/0005_rituals.sql")),
     M::up(include_str!("../migrations/0006_blocking.sql")),
+    M::up(include_str!("../migrations/0007_recurring.sql")),
 ];
 
 pub fn migrations() -> Migrations<'static> {
@@ -178,6 +179,50 @@ mod tests {
         // Up to date now: opening again makes no new backup.
         Db::open(&path).unwrap();
         assert_eq!(backups(&path).len(), 1);
+    }
+
+    #[test]
+    fn plan_blocks_survive_the_commitment_kind_migration() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 6);
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO plan_revisions VALUES ('r', 1, 1, NULL, '2026-12-01', 1, NULL);
+                 INSERT INTO plan_blocks VALUES ('b', 1, 2, NULL, 'r', 'k', 'deep', 'Thesis', 540, 600);
+                 INSERT INTO plan_blocks VALUES ('c', 1, 3, 9, 'r', 'k2', 'admin', 'Mail', 600, 615);",
+            )
+            .unwrap();
+        let db = Db::open(&path).unwrap();
+        let rows: Vec<(String, String, Option<i64>, Option<String>)> = db
+            .conn
+            .prepare("SELECT id, kind, deleted_at, recurring_id FROM plan_blocks ORDER BY id")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                ("b".into(), "deep".into(), None, None),
+                ("c".into(), "admin".into(), Some(9), None),
+            ]
+        );
+        db.conn
+            .execute(
+                "INSERT INTO plan_blocks VALUES ('d', 1, 1, NULL, 'r', 'k3', 'commitment', 'TA', 840, 960, NULL)",
+                [],
+            )
+            .unwrap();
+        let fk: i64 = db
+            .conn
+            .query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(fk, 0);
     }
 
     #[test]

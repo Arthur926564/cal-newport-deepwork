@@ -13,6 +13,8 @@ sql_enum! {
         Shallow = "shallow",
         Break = "break",
         Admin = "admin",
+        /// Fixed commitments: lectures, TA hours, meetings. Never deep, never a session.
+        Commitment = "commitment",
     }
 }
 
@@ -30,6 +32,11 @@ pub struct Draft {
     pub title: String,
     pub start_min: i64,
     pub end_min: i64,
+    /// The weekly rule this block was copied from, if any. Kept by the backend: a block
+    /// sent without it keeps the link it already had.
+    #[ts(optional)]
+    #[serde(default)]
+    pub recurring_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,6 +163,7 @@ mod tests {
             title: format!("b{start}"),
             start_min: start,
             end_min: end,
+            recurring_id: None,
         }
     }
 

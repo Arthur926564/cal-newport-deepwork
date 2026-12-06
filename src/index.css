@@ -208,6 +208,18 @@
   .btn:active:not(:disabled) {
     transform: translateY(1px);
   }
+  /* Fixed time (lectures, TA hours): hatched, so it reads as "not yours to move". */
+  .kind-commitment {
+    background-color: var(--sheet);
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--ink) 9%, transparent) 0 2px,
+      transparent 2px 9px
+    );
+    box-shadow:
+      inset 3px 0 0 color-mix(in srgb, var(--ink) 55%, transparent),
+      inset 0 0 0 1px var(--rule);
+  }
   .words {
     font-family: var(--font-serif);
     font-weight: 300;

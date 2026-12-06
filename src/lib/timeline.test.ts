@@ -66,12 +66,14 @@ describe("editing rules", () => {
 
   it("cycles kinds and totals them", () => {
     expect(cycleKind("deep")).toBe("shallow");
-    expect(cycleKind("admin")).toBe("deep");
+    expect(cycleKind("admin")).toBe("commitment");
+    expect(cycleKind("commitment")).toBe("deep");
     expect(totals([blk(0, 60), blk(60, 90, "break")])).toEqual({
       deep: 60,
       shallow: 0,
       break: 30,
       admin: 0,
+      commitment: 0,
     });
   });
 });

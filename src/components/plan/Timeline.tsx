@@ -19,6 +19,7 @@ export const KIND_CLASS: Record<BlockKind, string> = {
   shallow: "bg-shallow text-ink",
   break: "bg-rest text-ink",
   admin: "bg-admin text-ink",
+  commitment: "kind-commitment text-ink",
 };
 
 type Drag =
@@ -169,6 +170,7 @@ export function Timeline({
               key={ref}
               data-block={ref}
               data-kind={d.kind}
+              data-recurring={d.recurringId ? "" : undefined}
               aria-selected={isSelected}
               className={`absolute right-2 left-2 overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
               style={{ top: y(d.startMin) + 1, height: h - 2 }}
@@ -176,7 +178,14 @@ export function Timeline({
               <div
                 className={`flex gap-x-2 ${h < 50 ? "items-center py-1 text-sm" : "flex-col py-1.5"}`}
               >
-                <span className="min-w-0 truncate font-medium">{d.title || "Untitled"}</span>
+                <span className="min-w-0 truncate font-medium">
+                  {d.recurringId && (
+                    <span title="Repeats weekly" aria-label="Repeats weekly" className="mr-1.5">
+                      ↻
+                    </span>
+                  )}
+                  {d.title || "Untitled"}
+                </span>
                 <span className="shrink-0 text-sm opacity-80">
                   {clockLabel(d.startMin)}–{clockLabel(d.endMin)}
                   {sessions.some((s) => s.status === "running" || s.status === "paused")

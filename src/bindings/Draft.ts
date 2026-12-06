@@ -8,4 +8,9 @@ export type Draft = {
 /**
  * Present for a block that already exists in the revision being edited.
  */
-id?: string, key?: string, kind: BlockKind, title: string, startMin: number, endMin: number, };
+id?: string, key?: string, kind: BlockKind, title: string, startMin: number, endMin: number, 
+/**
+ * The weekly rule this block was copied from, if any. Kept by the backend: a block
+ * sent without it keeps the link it already had.
+ */
+recurringId?: string, };

@@ -340,6 +340,60 @@ pub fn plan_remove_block(
     Ok(())
 }
 
+use deepwork_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+
+#[tauri::command]
+pub fn recurring_list(state: State<'_, AppState>) -> CommandResult<Vec<Recurring>> {
+    Ok(recurring::list(&state.db())?)
+}
+
+#[tauri::command]
+pub fn recurring_create(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block_id: String,
+    repeat: Repeat,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::create(&mut state.db(), &date, &block_id, repeat, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
+#[tauri::command]
+pub fn recurring_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    date: String,
+    block_id: String,
+    repeat: Repeat,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::update(
+        &mut state.db(),
+        &id,
+        &date,
+        &block_id,
+        repeat,
+        now_ms(),
+        &tz(),
+    )?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
+#[tauri::command]
+pub fn recurring_stop(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    from: String,
+) -> CommandResult<RecurringChange> {
+    let change = recurring::stop(&mut state.db(), &id, &from, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(change)
+}
+
 use deepwork_core::blocking::{self, BlockEntry, Enforcement, EntryKind};
 
 #[tauri::command]
