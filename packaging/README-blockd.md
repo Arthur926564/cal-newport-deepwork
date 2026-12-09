@@ -10,6 +10,19 @@ The package (`make package`) ships the helper and its unit. Enable it for your u
 sudo systemctl enable --now cloister-blockd@$(id -u).service
 ```
 
+## With the AppImage
+
+Each release has a `cloister-blockd_<version>_x86_64.tar.gz` next to the AppImage:
+
+```sh
+tar -xzf cloister-blockd_*_x86_64.tar.gz && cd cloister-blockd_*_x86_64
+sudo install -Dm755 cloister-blockd /usr/local/bin/cloister-blockd
+sed 's|/usr/bin/|/usr/local/bin/|' cloister-blockd@.service \
+  | sudo tee /etc/systemd/system/cloister-blockd@.service >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloister-blockd@$(id -u).service
+```
+
 ## From a source checkout
 
 ```sh
@@ -37,7 +50,7 @@ say "Site blocking helper connected."
 
 ```sh
 sudo systemctl disable --now cloister-blockd@$(id -u).service   # also clears the block
-# source install only:
+# AppImage or source install only:
 sudo rm /etc/systemd/system/cloister-blockd@.service /usr/local/bin/cloister-blockd
 sudo systemctl daemon-reload
 ```
