@@ -306,6 +306,21 @@ So you can use the installed app while it is being developed:
   cleared when the new one starts.
 - **License:** GPL-3.0-or-later. Anyone may use and change it; distributed changes stay open.
 
+## D27 — Release packages from GitHub Actions (2026-12-09)
+
+- **On a `v*` tag**, `.github/workflows/release.yml` builds on Ubuntu 22.04 (old glibc, so the
+  files run on newer distributions): tests, then .deb, .rpm and AppImage through Tauri, plus
+  `cloister-blockd_<v>_x86_64.tar.gz` and `SHA256SUMS`. The Release is a **draft**: nothing is
+  public until the author presses Publish. The tag must match the version in `Cargo.toml`,
+  `package.json` and a `CHANGELOG.md` section, whose text becomes the release notes.
+- **The .deb and .rpm include the helper** and its unit (`src-tauri/tauri.bundle.conf.json`,
+  kept apart so `make build` is unchanged). Install never enables it; upgrade restarts a
+  running helper; removal disables and stops it, which clears its hosts section
+  (`packaging/linux/*.sh`). The AppImage can't install a system service: AppImage users get
+  the helper as a tarball with instructions.
+- **Not yet:** AppImage auto-update (needs signing keys), the AUR package, Flatpak (its
+  sandbox can't run the helper or stop other apps).
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).

@@ -5,16 +5,17 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 
 ## Commands
 
-| Command            | What it does                                                               |
-| ------------------ | -------------------------------------------------------------------------- |
-| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)         |
-| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings       |
-| `make build`       | Release binaries (dev identity, D20): `target/release/cloister`, `-blockd` |
-| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)      |
-| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                     |
-| `make fmt`         | Format everything                                                          |
-| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`         |
-| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                       |
+| Command            | What it does                                                                      |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
+| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
+| `make build`       | Release binaries (dev identity, D20): `target/release/cloister`, `-blockd`        |
+| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
+| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
+| `make fmt`         | Format everything                                                                 |
+| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`                |
+| `make bundle`      | .deb, .rpm, AppImage as the release job builds them: `target/prod/release/bundle` |
+| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                              |
 
 Any cargo command touching `src-tauri` needs the wrapper: `scripts/with-devroot.sh cargo …`.
 `cargo test -p cloister-core` needs neither wrapper nor display.
@@ -41,6 +42,12 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 - Core functions take `now` (epoch ms) and a time zone as arguments; never read the clock.
 - Timestamps: UTC epoch ms. Calendar days: local `YYYY-MM-DD` (D4).
 - Scripted edits must assert that the text they replace exists (Prettier reflows lines).
+
+## Releases
+
+Bump the version in `Cargo.toml` and `package.json`, add a `## x.y.z` section to
+`CHANGELOG.md`, commit, and let the user tag `vx.y.z` and push: `.github/workflows/release.yml`
+then builds the packages into a draft GitHub Release (the user publishes it).
 
 ## Environment variables (tests and development only)
 

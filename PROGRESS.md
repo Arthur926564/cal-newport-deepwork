@@ -53,6 +53,11 @@ nothing outside the project was modified (`/etc/hosts` untouched).
   4. In `hyprland.lua`: `deepwork` → `cloister` in the binds and exec, and the window rule
      title `^Deep Work mini$` → `^Cloister mini$`.
 
+- **Release job** (D27): pushing a `v*` tag builds .deb, .rpm and AppImage (the first two
+  with the site-blocking helper) into a draft GitHub Release. `make bundle` builds the same
+  files locally; all three were built and inspected, not yet run on Debian or Fedora. The
+  workflow itself has only run locally in pieces: its first real run is the first tag.
+
 ## You need to do (5 minutes)
 
 1. `sudo pacman -S --needed webkit2gtk-4.1` (until then, `make devroot` provides a local copy

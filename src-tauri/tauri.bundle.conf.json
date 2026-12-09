@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["deb", "rpm", "appimage"],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "../packaging/cloister.desktop",
+        "files": {
+          "/usr/bin/cloister-blockd": "../target/release/cloister-blockd",
+          "/usr/lib/systemd/system/cloister-blockd@.service": "../packaging/cloister-blockd@.service",
+          "/usr/share/doc/cloister/README-blockd.md": "../packaging/README-blockd.md",
+          "/usr/share/doc/cloister/blocking-research.md": "../docs/blocking-research.md"
+        },
+        "postInstallScript": "../packaging/linux/postinst.sh",
+        "preRemoveScript": "../packaging/linux/prerm.sh",
+        "postRemoveScript": "../packaging/linux/postrm.sh"
+      },
+      "rpm": {
+        "desktopTemplate": "../packaging/cloister.desktop",
+        "files": {
+          "/usr/bin/cloister-blockd": "../target/release/cloister-blockd",
+          "/usr/lib/systemd/system/cloister-blockd@.service": "../packaging/cloister-blockd@.service",
+          "/usr/share/doc/cloister/README-blockd.md": "../packaging/README-blockd.md",
+          "/usr/share/doc/cloister/blocking-research.md": "../docs/blocking-research.md"
+        },
+        "postInstallScript": "../packaging/linux/postinst.sh",
+        "preRemoveScript": "../packaging/linux/prerm.sh",
+        "postRemoveScript": "../packaging/linux/postrm.sh"
+      }
+    }
+  }
+}

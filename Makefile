@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: check fmt lint test bindings build dev e2e devroot package screenshots
+.PHONY: check fmt lint test bindings build dev e2e devroot package bundle screenshots
 
 check: lint test bindings
 	@echo "check: all green"
@@ -45,6 +45,12 @@ devroot:
 # webkit2gtk-4.1 may come from the dev root (D7). Output: packaging/arch/*.pkg.tar.zst
 package:
 	cd packaging/arch && ../../$(D) makepkg -f -d --noconfirm --cleanbuild
+
+# The release packages (.deb, .rpm, AppImage) as .github/workflows/release.yml builds them,
+# with the real identity, in target/prod/release/bundle. The .deb and .rpm include the helper.
+bundle:
+	cargo build --release --quiet -p cloister-blockd
+	CARGO_TARGET_DIR=$(CURDIR)/target/prod $(D) npx tauri build --config src-tauri/tauri.bundle.conf.json
 
 # Regenerate the README screenshots from seeded demo data, using a build with the real
 # identity (no "dev build" badge) kept apart in target/prod. Still fully isolated by e2e/run.sh.
