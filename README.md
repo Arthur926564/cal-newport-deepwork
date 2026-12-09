@@ -141,3 +141,8 @@ make screenshots
   The real helper is exercised on a temporary hosts file, including a SIGKILL of the app.
 
 Design decisions and open questions: [DECISIONS.md](DECISIONS.md). Plan: [PLAN.md](PLAN.md).
+
+## License
+
+[GPL-3.0-or-later](LICENSE). You may use, study, change and share it; anything you
+distribute that is built from it must stay under the same license.
