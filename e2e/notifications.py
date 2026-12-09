@@ -33,7 +33,7 @@ class Daemon(dbus.service.Object):
 
     @dbus.service.method(IFACE, out_signature="ssss")
     def GetServerInformation(self):
-        return ("e2e", "deepwork", "1", "1.2")
+        return ("e2e", "cloister", "1", "1.2")
 
     @dbus.service.method(IFACE, in_signature="u")
     def CloseNotification(self, nid):

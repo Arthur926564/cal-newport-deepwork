@@ -1,17 +1,17 @@
-# Instance name = the UID allowed to use the socket: deepwork-blockd@1000.service
+# Instance name = the UID allowed to use the socket: cloister-blockd@1000.service
 [Unit]
-Description=Deep Work site blocker for UID %i (manages a section of /etc/hosts under a lease)
-Documentation=file:///usr/share/doc/deepwork/blocking-research.md
+Description=Cloister site blocker for UID %i (manages a section of /etc/hosts under a lease)
+Documentation=file:///usr/share/doc/cloister/blocking-research.md
 After=local-fs.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/deepwork-blockd --allow-uid %i
+ExecStart=/usr/bin/cloister-blockd --allow-uid %i
 # Whatever happens to the daemon, stopping it removes the block.
-ExecStopPost=/usr/bin/deepwork-blockd --clear
+ExecStopPost=/usr/bin/cloister-blockd --clear
 Restart=always
 RestartSec=2
-RuntimeDirectory=deepwork-blockd
+RuntimeDirectory=cloister-blockd
 RuntimeDirectoryMode=0755
 # Least privilege: it may write /etc/hosts and its socket directory, nothing else.
 ProtectSystem=strict

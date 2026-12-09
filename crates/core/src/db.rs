@@ -71,7 +71,7 @@ fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
     let dir = path.parent().unwrap_or(Path::new(".")).join("backups");
     if version > latest {
         return Err(Error::invalid(format!(
-            "Your data was saved by a newer version of Deep Work (schema {version}; this version \
+            "Your data was saved by a newer version of Cloister (schema {version}; this version \
              knows {latest}). Install the newer version, or restore a backup from {}.",
             dir.display()
         )));

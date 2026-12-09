@@ -1,12 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Deep Work (dev)",
+  "productName": "Cloister (dev)",
   "identifier": "local.deepwork.app.dev",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Deep Work (dev)",
+        "title": "Cloister (dev)",
         "width": 1120,
         "height": 780,
         "minWidth": 820,

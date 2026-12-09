@@ -1,23 +1,24 @@
-# Deep Work — working notes
+# Cloister — working notes
 
-Desktop app for Cal Newport's Deep Work method. Tauri 2 + React + TypeScript + Tailwind,
+Cloister: a planner and focus app inspired by the book _Deep Work_. Tauri 2 + React + TypeScript + Tailwind,
 SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 
 ## Commands
 
-| Command            | What it does                                                               |
-| ------------------ | -------------------------------------------------------------------------- |
-| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)         |
-| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings       |
-| `make build`       | Release binaries (dev identity, D20): `target/release/deepwork`, `-blockd` |
-| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)      |
-| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                     |
-| `make fmt`         | Format everything                                                          |
-| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`         |
-| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                       |
+| Command            | What it does                                                                      |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
+| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
+| `make build`       | Release binaries (dev identity, D20): `target/release/cloister`, `-blockd`        |
+| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
+| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
+| `make fmt`         | Format everything                                                                 |
+| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`                |
+| `make bundle`      | .deb, .rpm, AppImage as the release job builds them: `target/prod/release/bundle` |
+| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                              |
 
 Any cargo command touching `src-tauri` needs the wrapper: `scripts/with-devroot.sh cargo …`.
-`cargo test -p deepwork-core` needs neither wrapper nor display.
+`cargo test -p cloister-core` needs neither wrapper nor display.
 Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 
 ## Layout
@@ -42,25 +43,35 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 - Timestamps: UTC epoch ms. Calendar days: local `YYYY-MM-DD` (D4).
 - Scripted edits must assert that the text they replace exists (Prettier reflows lines).
 
+## Releases
+
+Bump the version in `Cargo.toml` and `package.json`, add a `## x.y.z` section to
+`CHANGELOG.md`, commit, and let the user tag `vx.y.z` and push: `.github/workflows/release.yml`
+then builds the packages into a draft GitHub Release (the user publishes it).
+
 ## Environment variables (tests and development only)
 
-- `DEEPWORK_DATA_DIR`: database location instead of the platform data dir.
-- `DEEPWORK_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
-- `DEEPWORK_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
-- `DEEPWORK_BLOCKD_SOCKET`, `DEEPWORK_BLOCK_LEASE_SECS`: point at a test `deepwork-blockd`.
-- `DEEPWORK_EXPORT_DIR`: where exports go. `DEEPWORK_BINARY`: the binary e2e tests run.
+- `CLOISTER_DATA_DIR`: database location instead of the platform data dir.
+- `CLOISTER_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
+- `CLOISTER_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
+- `CLOISTER_BLOCKD_SOCKET`, `CLOISTER_BLOCK_LEASE_SECS`: point at a test `cloister-blockd`.
+- `CLOISTER_EXPORT_DIR`: where exports go. `CLOISTER_BINARY`: the binary e2e tests run.
 
 ## Dev vs installed app (D20)
 
-Repo builds run as "Deep Work (dev)" (`local.deepwork.app.dev`): separate data folder,
+Repo builds run as "Cloister (dev)" (`local.deepwork.app.dev`): separate data folder,
 separate single-instance lock, dry-run blocking. Only `make package` builds the real app
 the user runs daily. Never change the real identifier (`src-tauri/tauri.conf.json`): it
 would move the user's data folder.
+
+The app was renamed from "Deep Work" to Cloister (D26). Two names deliberately kept the old
+spelling because the user's data depends on them: the identifier `local.deepwork.app` and
+the database file `deepwork.db`. Changing them needs a data migration (planned, not done).
 
 ## Safety rules
 
 - Never modify system files (hosts, firewall, units) or use elevated privileges.
 - Never run the app outside `e2e/run.sh` with a non-empty app blocklist: real mode sends
   SIGTERM to matching processes.
-- Never run the app against the real data directory in tests: set `DEEPWORK_DATA_DIR`.
+- Never run the app against the real data directory in tests: set `CLOISTER_DATA_DIR`.
 - Never push to a remote. Work on `feat/deep-work`.

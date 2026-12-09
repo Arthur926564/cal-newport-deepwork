@@ -97,7 +97,7 @@ test("README screenshots", async () => {
     ],
   });
 
-  app = await launch({ dataDir, env: { DEEPWORK_FAKE_NOW: String(NOW) } });
+  app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(NOW) } });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-planned at 10:00");

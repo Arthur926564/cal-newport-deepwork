@@ -86,16 +86,12 @@ function InstallHelp() {
     <details className="mt-3">
       <summary className="text-muted cursor-pointer text-sm">How to install the helper</summary>
       <pre className="bg-sheet border-rule mt-2 overflow-x-auto rounded-md border p-3 text-xs select-text">
-        {`cargo build --release -p deepwork-blockd
-sudo install -Dm755 target/release/deepwork-blockd /usr/local/bin/deepwork-blockd
-sed "s/@UID@/$(id -u)/" packaging/deepwork-blockd.service \\
-  | sudo tee /etc/systemd/system/deepwork-blockd.service >/dev/null
-sudo systemctl daemon-reload
-sudo systemctl enable --now deepwork-blockd.service`}
+        {`sudo systemctl enable --now cloister-blockd@$(id -u).service`}
       </pre>
       <p className="text-muted mt-2 text-sm">
-        It only edits its own section of /etc/hosts and drops it whenever this app stops renewing
-        it. See packaging/README-blockd.md.
+        The Arch, .deb and .rpm packages include the helper: this one command turns it on. It only
+        edits its own section of /etc/hosts and drops it whenever this app stops renewing it. Built
+        from source or running the AppImage? See packaging/README-blockd.md.
       </p>
     </details>
   );

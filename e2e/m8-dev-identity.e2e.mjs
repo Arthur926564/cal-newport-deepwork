@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { launch, runCli, waitFor } from "./harness.mjs";
 
 const xdgData = join(process.env.E2E_TMP, "data");
-const installed = resolve(import.meta.dirname, "../packaging/arch/pkg/deepwork/usr/bin/deepwork");
+const installed = resolve(import.meta.dirname, "../packaging/arch/pkg/cloister/usr/bin/cloister");
 
 test("builds from the repo are a separate dev app with their own data folder", async () => {
   const app = await launch({ dataDir: null });

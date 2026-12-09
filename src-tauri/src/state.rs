@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use deepwork_core::db::Db;
+use cloister_core::db::Db;
 
 use crate::blocker::Engine;
 use tauri::{AppHandle, Manager};
@@ -15,9 +15,9 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// `DEEPWORK_DATA_DIR` overrides the platform data directory (used by tests).
+    /// `CLOISTER_DATA_DIR` overrides the platform data directory (used by tests).
     pub fn open(app: &AppHandle) -> Result<Self, Box<dyn std::error::Error>> {
-        let data_dir = match std::env::var_os("DEEPWORK_DATA_DIR") {
+        let data_dir = match std::env::var_os("CLOISTER_DATA_DIR") {
             Some(dir) => PathBuf::from(dir),
             None => app.path().app_data_dir()?,
         };
@@ -46,12 +46,12 @@ impl AppState {
     }
 }
 
-/// `DEEPWORK_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
+/// `CLOISTER_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
 pub fn now_ms() -> i64 {
     let real = chrono::Utc::now().timestamp_millis();
     static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     real + OFFSET.get_or_init(|| {
-        std::env::var("DEEPWORK_FAKE_NOW")
+        std::env::var("CLOISTER_FAKE_NOW")
             .ok()
             .and_then(|v| v.parse::<i64>().ok())
             .map_or(0, |fake| fake - real)

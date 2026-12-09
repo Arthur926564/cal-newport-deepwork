@@ -68,13 +68,13 @@ blocking is on. Never PID 1, never this app, never another user's processes.
 
 ## Decision
 
-- **Sites:** `/etc/hosts` via `deepwork-blockd`, a small root daemon (about 300 lines,
+- **Sites:** `/etc/hosts` via `cloister-blockd`, a small root daemon (about 300 lines,
   std-only Rust) that:
   - listens on a Unix socket only your user can open (`0600`, owned by your UID);
   - accepts `apply(domains, lease ≤ 300 s)`, `clear` and `status`. Names are strictly
     validated and always mapped to `0.0.0.0` / `::`, so it cannot be used to redirect
     traffic;
-  - edits only its own `# BEGIN deepwork-blockd` … `# END deepwork-blockd` section;
+  - edits only its own `# BEGIN cloister-blockd` … `# END cloister-blockd` section;
   - **clears the section when the lease expires**, at start (boot) and when stopped
     (`ExecStopPost`).
 - The app renews the lease every 30 s with a 90 s lease, and clears at startup and when

@@ -95,7 +95,7 @@ test("a session interrupted by a crash comes back paused, without the lost time"
   }
 
   // Three hours later.
-  app = await launch({ dataDir, env: { DEEPWORK_FAKE_NOW: String(Date.now() + 3 * 3600_000) } });
+  app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(Date.now() + 3 * 3600_000) } });
   try {
     await app.waitForText("Paused");
     await app.waitForText("the computer slept");

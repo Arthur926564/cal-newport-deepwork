@@ -1,11 +1,11 @@
-//! Usage: deepwork-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
+//! Usage: cloister-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
 //! `--clear` removes the managed section and exits (used by systemd ExecStopPost).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use deepwork_blockd::{clear_hosts, Config, Daemon};
-use deepwork_blockproto::DEFAULT_SOCKET;
+use cloister_blockd::{clear_hosts, Config, Daemon};
+use cloister_blockproto::DEFAULT_SOCKET;
 
 fn main() -> ExitCode {
     let mut config = Config {
@@ -32,7 +32,7 @@ fn main() -> ExitCode {
             other => Err(format!("unknown argument {other}")),
         };
         if let Err(e) = parsed {
-            eprintln!("deepwork-blockd: {e}");
+            eprintln!("cloister-blockd: {e}");
             return ExitCode::from(2);
         }
     }
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
         return match clear_hosts(&config.hosts) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("deepwork-blockd: {e}");
+                eprintln!("cloister-blockd: {e}");
                 ExitCode::FAILURE
             }
         };
@@ -52,7 +52,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("deepwork-blockd: {e}");
+            eprintln!("cloister-blockd: {e}");
             ExitCode::FAILURE
         }
     }

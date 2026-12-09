@@ -514,6 +514,57 @@ dependencies = [
 ]
 
 [[package]]
+name = "cloister"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "cloister-blockproto",
+ "cloister-core",
+ "libc",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-notification",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "cloister-blockd"
+version = "0.1.0"
+dependencies = [
+ "cloister-blockproto",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "cloister-blockproto"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cloister-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "cloister-blockproto",
+ "rusqlite",
+ "rusqlite_migration",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "combine"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -737,57 +788,6 @@ dependencies = [
  "libc",
  "libdbus-sys",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "deepwork"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "deepwork-blockproto",
- "deepwork-core",
- "libc",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-notification",
- "tauri-plugin-single-instance",
-]
-
-[[package]]
-name = "deepwork-blockd"
-version = "0.1.0"
-dependencies = [
- "deepwork-blockproto",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "deepwork-blockproto"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "deepwork-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "deepwork-blockproto",
- "rusqlite",
- "rusqlite_migration",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "ts-rs",
- "uuid",
 ]
 
 [[package]]

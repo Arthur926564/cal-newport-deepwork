@@ -25,7 +25,7 @@ const pointAt = (app, min) =>
 
 test("plan a day, re-plan from now, start a session from a deep block", async () => {
   const dataDir = freshDataDir();
-  let app = await launch({ dataDir, env: { DEEPWORK_FAKE_NOW: String(todayAt(10)) } });
+  let app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(todayAt(10)) } });
   try {
     await app.goTo("plan");
     await app.waitForText("today", "[data-testid=plan-date]");
@@ -70,7 +70,7 @@ test("plan a day, re-plan from now, start a session from a deep block", async ()
   }
 
   // 10:30: the morning went off plan.
-  app = await launch({ dataDir, env: { DEEPWORK_FAKE_NOW: String(todayAt(10, 30)) } });
+  app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(todayAt(10, 30)) } });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-plan from now");

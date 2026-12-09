@@ -72,7 +72,7 @@ export function App() {
         <p className="mb-6 flex items-start gap-2.5 px-3 font-semibold">
           <Mark />
           <span>
-            Deep Work
+            Cloister
             {info.data?.dev && (
               <span className="text-muted block text-xs font-normal" data-testid="dev-badge">
                 dev build

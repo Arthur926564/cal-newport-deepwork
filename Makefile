@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: check fmt lint test bindings build dev e2e devroot package screenshots
+.PHONY: check fmt lint test bindings build dev e2e devroot package bundle screenshots
 
 check: lint test bindings
 	@echo "check: all green"
@@ -30,7 +30,7 @@ fmt:
 
 build:
 	$(D) npx tauri build --no-bundle $(DEV_CONFIG)
-	cargo build --release --quiet -p deepwork-blockd
+	cargo build --release --quiet -p cloister-blockd
 
 dev:
 	$(D) npx tauri dev $(DEV_CONFIG)
@@ -46,9 +46,15 @@ devroot:
 package:
 	cd packaging/arch && ../../$(D) makepkg -f -d --noconfirm --cleanbuild
 
+# The release packages (.deb, .rpm, AppImage) as .github/workflows/release.yml builds them,
+# with the real identity, in target/prod/release/bundle. The .deb and .rpm include the helper.
+bundle:
+	cargo build --release --quiet -p cloister-blockd
+	CARGO_TARGET_DIR=$(CURDIR)/target/prod $(D) npx tauri build --config src-tauri/tauri.bundle.conf.json
+
 # Regenerate the README screenshots from seeded demo data, using a build with the real
 # identity (no "dev build" badge) kept apart in target/prod. Still fully isolated by e2e/run.sh.
 screenshots:
 	CARGO_TARGET_DIR=$(CURDIR)/target/prod $(D) npx tauri build --no-bundle
-	DEEPWORK_BINARY=$(CURDIR)/target/prod/release/deepwork SHOTS_DIR=$(CURDIR)/docs/screenshots \
+	CLOISTER_BINARY=$(CURDIR)/target/prod/release/cloister SHOTS_DIR=$(CURDIR)/docs/screenshots \
 		$(D) e2e/run.sh e2e/screenshots.e2e.mjs

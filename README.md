@@ -1,12 +1,13 @@
-# Deep Work
+# Cloister
 
-A desktop app for practising Cal Newport's _Deep Work_: plan every minute of the day in
-blocks, run distraction-free deep sessions, track deep hours against one weekly target,
-and end the workday with a shutdown ritual. Linux first (Arch, Hyprland), built with
-Tauri 2, React and SQLite. No accounts, no telemetry, your data in a local SQLite file you
-can export at any time.
+**A planner and focus app for Linux, inspired by the book _Deep Work_.** Plan your day in
+time blocks, run distraction-free deep sessions, keep score of your deep hours, and end each
+day with a shutdown ritual.
 
-P.S. This project is entirely vibe coded (not agentic coded) so I don't take any responsibility if anyone use it
+No account, no telemetry, no cloud: your data is one SQLite file on your machine.
+
+**[Install](#install)** · [What it does](#what-it-does) ·
+[Site blocking](#site-blocking-helper-optional-needs-sudo-once) · [Hyprland](#hyprland)
 
 ![A deep session in progress](docs/screenshots/session.png)
 
@@ -25,26 +26,44 @@ time, and your weekly review.
 
 ## Install
 
-### Arch package
+Download a package from the [latest release](../../releases/latest) (x86_64):
+
+| Distribution                  | Install                                                  |
+| ----------------------------- | -------------------------------------------------------- |
+| Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./Cloister_*_amd64.deb`                |
+| Fedora, openSUSE              | `sudo dnf install ./Cloister-*.x86_64.rpm`               |
+| Any other distribution        | `chmod +x Cloister_*_amd64.AppImage`, then run that file |
+
+The .deb and .rpm include the optional site-blocking helper; the AppImage does not (see
+[below](#site-blocking-helper-optional-needs-sudo-once)). Cloister is developed on Arch with
+Hyprland; GNOME, KDE and other desktops should work but are less tested, so please
+[report](../../issues) anything that looks off.
+
+### Arch Linux
+
+An AUR package is planned. Until then, build the package from a clone:
 
 ```sh
 make devroot     # once, only if webkit2gtk-4.1 is not installed (see Development)
-make package     # builds packaging/arch/deepwork-*.pkg.tar.zst
-sudo pacman -U packaging/arch/deepwork-*.pkg.tar.zst
+make package     # builds packaging/arch/cloister-*.pkg.tar.zst
+sudo pacman -U packaging/arch/cloister-*.pkg.tar.zst
 ```
 
 ### From source
 
 ```sh
 npm ci
-make build       # target/release/deepwork and target/release/deepwork-blockd
+npx tauri build --no-bundle                # target/release/cloister
+cargo build --release -p cloister-blockd   # target/release/cloister-blockd (optional)
 ```
+
+(`make build` makes the separate development build instead; see Development.)
 
 ## Site blocking helper (optional, needs sudo once)
 
 Blocking apps needs no privileges: matching processes of your user get SIGTERM. Blocking
 sites means writing `/etc/hosts`, which only root can do. So a tiny helper,
-`deepwork-blockd`, owns its own marked section of that file and keeps it only while the app
+`cloister-blockd`, owns its own marked section of that file and keeps it only while the app
 renews a 90-second **lease**:
 
 - the session ends, or an internet window opens → the app lifts the block at once;
@@ -52,8 +71,9 @@ renews a 90-second **lease**:
 - the helper stops, restarts or the machine reboots → it clears the section when starting
   and when stopping.
 
-With the package: `sudo systemctl enable --now deepwork-blockd@$(id -u).service`. From
-source, see [packaging/README-blockd.md](packaging/README-blockd.md). The research behind
+With the Arch, .deb or .rpm package: `sudo systemctl enable --now cloister-blockd@$(id -u).service`.
+With the AppImage or from source, use the `cloister-blockd_*.tar.gz` from the release (or
+build it) and follow [packaging/README-blockd.md](packaging/README-blockd.md). The research behind
 this choice (hosts vs firewall vs proxy vs browser extension) is in
 [docs/blocking-research.md](docs/blocking-research.md).
 
@@ -66,17 +86,17 @@ mini window needs a window rule. For Hyprland 0.53+ with a Lua config (`hyprland
 checked with `Hyprland --verify-config`:
 
 ```lua
-hl.exec_cmd("deepwork")
+hl.exec_cmd("cloister")
 
-hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("deepwork --toggle"))      -- start / pause
-hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("deepwork --distraction")) -- tally an urge
-hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("deepwork --mini"))        -- mini window
-hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("deepwork --show"))
+hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("cloister --toggle"))      -- start / pause
+hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("cloister --distraction")) -- tally an urge
+hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("cloister --mini"))        -- mini window
+hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("cloister --show"))
 
 -- The mini window: floating, on every workspace, top right, never steals focus.
 hl.window_rule({
-    name  = "deepwork-mini",
-    match = { title = "^Deep Work mini$" },
+    name  = "cloister-mini",
+    match = { title = "^Cloister mini$" },
     float            = true,
     pin              = true,
     size             = "320 48",
@@ -87,8 +107,8 @@ hl.window_rule({
 })
 ```
 
-With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, deepwork --mini`
-and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `size 320 48`,
+With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, cloister --mini`
+and the rule is `windowrulev2 = float, title:^(Cloister mini)$` (plus `pin`, `size 320 48`,
 `move 100%-340 50`, `noinitialfocus`). On X11 desktops the shortcuts work out of the box
 (configurable in Settings), and the mini window stays on top without any rule.
 
@@ -99,7 +119,7 @@ and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `s
 During a session, a small window with your intention and the **minutes** left (no ticking
 seconds) appears whenever the main window isn't in front, and goes away when you come back
 or the session ends. It's one thin line that slowly fills with "water" as the session goes;
-hover it for the Pause, _Urge_ and open buttons. It never takes keyboard focus. Toggle it with `M`, the tray, or `deepwork --mini`; turn the
+hover it for the Pause, _Urge_ and open buttons. It never takes keyboard focus. Toggle it with `M`, the tray, or `cloister --mini`; turn the
 automatic behaviour off in Settings.
 
 ## Keyboard
@@ -134,10 +154,25 @@ make screenshots
 - `crates/blockd`, `crates/blockproto`: the site-blocking helper and its protocol.
 - `src-tauri`: the shell (IPC commands, tray, shortcuts, notifications, blocking engine).
 - `src`: React views. They call `src/lib/api.ts` only; types are generated from Rust.
-- Builds from the repo run as a separate "Deep Work (dev)" app with its own data folder, so
+- Builds from the repo run as a separate "Cloister (dev)" app with its own data folder, so
   you can keep using the installed app while developing. Only `make package` builds the
   real one. An existing database is backed up before any migration.
 - `e2e`: end-to-end tests against the release binary. Blocking runs in dry-run mode there.
   The real helper is exercised on a temporary hosts file, including a SIGKILL of the app.
 
 Design decisions and open questions: [DECISIONS.md](DECISIONS.md). Plan: [PLAN.md](PLAN.md).
+
+## How this was built
+
+Cloister is a personal project that I use every day. It was built with a lot of help from
+AI coding tools, and it is tested in depth: over a hundred Rust and TypeScript tests, plus an
+end-to-end suite that drives the real app. It is still young software, so export your data
+now and then (Settings → Your data), and please report what breaks.
+
+Cloister is an independent project, not affiliated with or endorsed by Cal Newport or the
+publishers of _Deep Work_.
+
+## License
+
+[GPL-3.0-or-later](LICENSE). You may use, study, change and share it; anything you
+distribute that is built from it must stay under the same license.

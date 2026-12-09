@@ -133,10 +133,10 @@ mod tests {
             p(1, 1000, "discord", None),
             p(42, 1000, "discord", None),
             p(43, 0, "discord", None),
-            p(44, 1000, "deepwork", None),
+            p(44, 1000, "cloister", None),
             p(45, 1000, "firefox", None),
         ];
-        let apps = vec!["discord".to_owned(), "deepwork".to_owned()];
+        let apps = vec!["discord".to_owned(), "cloister".to_owned()];
         assert_eq!(
             select(&procs, &apps, 1000, 44),
             vec![(42, "discord".to_owned())]

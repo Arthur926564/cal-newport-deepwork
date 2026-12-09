@@ -13,8 +13,8 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const root = resolve(import.meta.dirname, "..");
-/** `DEEPWORK_BINARY` tests another build, e.g. the one inside the Arch package. */
-export const BINARY = process.env.DEEPWORK_BINARY ?? join(root, "target/release/deepwork");
+/** `CLOISTER_BINARY` tests another build, e.g. the one inside the Arch package. */
+export const BINARY = process.env.CLOISTER_BINARY ?? join(root, "target/release/cloister");
 const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
 const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -36,7 +36,7 @@ export const freshDataDir = () => mkdtempSync(join(process.env.E2E_TMP, "app-"))
 /** Run the binary as a second instance; it forwards its flags to the running app and exits. */
 export const runCli = (dataDir, ...args) =>
   execFileSync(BINARY, args, {
-    env: { ...process.env, ...(dataDir ? { DEEPWORK_DATA_DIR: dataDir } : {}) },
+    env: { ...process.env, ...(dataDir ? { CLOISTER_DATA_DIR: dataDir } : {}) },
     timeout: 10_000,
     stdio: "ignore",
   });
@@ -48,7 +48,7 @@ export function appPid(dataDir) {
     try {
       const environ = readFileSync(`/proc/${entry}/environ`, "latin1").split("\0");
       const exe = readlinkSync(`/proc/${entry}/exe`);
-      if (exe === BINARY && environ.includes(`DEEPWORK_DATA_DIR=${dataDir}`)) return Number(entry);
+      if (exe === BINARY && environ.includes(`CLOISTER_DATA_DIR=${dataDir}`)) return Number(entry);
     } catch {
       // Process gone or not ours.
     }
@@ -139,7 +139,7 @@ export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINA
     {
       env: {
         ...process.env,
-        ...(dataDir === null ? {} : { DEEPWORK_DATA_DIR: dataDir }),
+        ...(dataDir === null ? {} : { CLOISTER_DATA_DIR: dataDir }),
         ...env,
       },
       stdio: "ignore",

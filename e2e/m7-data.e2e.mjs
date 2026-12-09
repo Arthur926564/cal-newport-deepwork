@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 
-const exports = process.env.DEEPWORK_EXPORT_DIR;
+const exports = process.env.CLOISTER_EXPORT_DIR;
 const statusPath = async (app) => {
   await app.waitForText("Exported to", "[data-testid=data-status]");
   return (await app.text("[data-testid=data-status]")).replace("Exported to ", "").trim();
@@ -34,13 +34,13 @@ test("export JSON and CSV, change things, import restores them exactly", async (
     const jsonPath = await statusPath(app);
     assert.ok(jsonPath.startsWith(exports) && existsSync(jsonPath), jsonPath);
     const first = JSON.parse(readFileSync(jsonPath, "utf8"));
-    assert.equal(first.format, "deepwork-export");
+    assert.equal(first.format, "cloister-export");
     assert.equal(first.tables.goals[0].statement, "Finish the compiler");
     assert.equal(first.tables.sessions[0].intention, "Type checker, part 2");
 
     await app.clickButton("Export CSV");
     await waitFor(
-      async () => (await app.text("[data-testid=data-status]")).includes("deepwork-csv-"),
+      async () => (await app.text("[data-testid=data-status]")).includes("cloister-csv-"),
       "csv",
     );
     const csvDir = await statusPath(app);

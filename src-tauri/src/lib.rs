@@ -22,7 +22,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let state = state::AppState::open(app.handle())?;
-            let settings = deepwork_core::settings::load(state.db().conn())?;
+            let settings = cloister_core::settings::load(state.db().conn())?;
             app.manage(state);
             // Recover a session interrupted by a crash before anything is displayed.
             ticker::step(app.handle());
@@ -111,7 +111,7 @@ pub fn run() {
             commands::show_main,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Deep Work")
+        .expect("error while building Cloister")
         .run(|app, event| {
             // Never leave sites blocked behind us (the helper's lease is the backstop).
             if let tauri::RunEvent::Exit = event {

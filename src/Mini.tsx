@@ -83,7 +83,7 @@ export function Mini() {
             {paused ? <PlayIcon /> : <PauseIcon />}
             <span className="sr-only">{paused ? "Resume" : "Pause"}</span>
           </MiniButton>
-          <MiniButton label="Open Deep Work" onClick={() => run(api.showMain())}>
+          <MiniButton label="Open Cloister" onClick={() => run(api.showMain())}>
             <OpenIcon />
             <span className="sr-only">Open</span>
           </MiniButton>
