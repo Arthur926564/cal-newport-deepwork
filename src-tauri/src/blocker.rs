@@ -1,5 +1,5 @@
 //! Enforcing the blocklist. Two interfaces, each with a real and a dry-run implementation:
-//! - `SiteBlocker`: the `deepwork-blockd` helper (hosts file under a lease), or a log.
+//! - `SiteBlocker`: the `cloister-blockd` helper (hosts file under a lease), or a log.
 //! - `AppStopper`: SIGTERM to matching processes of this user, or a log.
 //!
 //! Crash safety: the helper drops the block when the lease is not renewed; this engine also
@@ -12,8 +12,8 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use deepwork_blockproto::{Request, Response, DEFAULT_SOCKET};
-use deepwork_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
+use cloister_blockproto::{Request, Response, DEFAULT_SOCKET};
+use cloister_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
 
 pub trait SiteBlocker: Send {
     fn apply(&mut self, domains: &[String], lease_secs: u64) -> Result<(), String>;
@@ -25,7 +25,7 @@ pub trait AppStopper: Send {
     fn stop(&mut self, pid: i32, app: &str) -> Result<(), String>;
 }
 
-/// Talks to `deepwork-blockd` over its Unix socket.
+/// Talks to `cloister-blockd` over its Unix socket.
 pub struct DaemonSites {
     socket: PathBuf,
 }
@@ -148,17 +148,17 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `DEEPWORK_BLOCKER=dry-run:<file>` logs instead of acting (tests).
-    /// `DEEPWORK_BLOCKD_SOCKET` and `DEEPWORK_BLOCK_LEASE_SECS` point at a test daemon.
+    /// `CLOISTER_BLOCKER=dry-run:<file>` logs instead of acting (tests).
+    /// `CLOISTER_BLOCKD_SOCKET` and `CLOISTER_BLOCK_LEASE_SECS` point at a test daemon.
     /// `dev_log`: a dev build defaults to a dry run so it never touches the real helper (whose
     /// block belongs to the installed app) or closes your apps.
     pub fn from_env(dev_log: Option<PathBuf>) -> Self {
-        let lease_secs = std::env::var("DEEPWORK_BLOCK_LEASE_SECS")
+        let lease_secs = std::env::var("CLOISTER_BLOCK_LEASE_SECS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(90);
         let (sites, apps): (Box<dyn SiteBlocker>, Box<dyn AppStopper>) =
-            match std::env::var("DEEPWORK_BLOCKER")
+            match std::env::var("CLOISTER_BLOCKER")
                 .ok()
                 .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
                 .or(dev_log)
@@ -166,7 +166,7 @@ impl Engine {
                 Some(log) => {
                     let d = DryRun { log };
                     let sites: Box<dyn SiteBlocker> =
-                        match std::env::var_os("DEEPWORK_BLOCKD_SOCKET") {
+                        match std::env::var_os("CLOISTER_BLOCKD_SOCKET") {
                             Some(socket) => Box::new(DaemonSites {
                                 socket: socket.into(),
                             }),
@@ -176,7 +176,7 @@ impl Engine {
                 }
                 None => (
                     Box::new(DaemonSites {
-                        socket: std::env::var_os("DEEPWORK_BLOCKD_SOCKET")
+                        socket: std::env::var_os("CLOISTER_BLOCKD_SOCKET")
                             .map_or_else(|| PathBuf::from(DEFAULT_SOCKET), PathBuf::from),
                     }),
                     Box::new(SignalStopper),

@@ -6,7 +6,7 @@ import { useChanged } from "./useChanged";
 
 // The database is the source of truth; this copy only lets the first paint use the right
 // colours before the settings arrive. Both windows share it.
-const CACHE_KEY = "deepwork.theme";
+const CACHE_KEY = "cloister.theme";
 
 export const THEMES: { id: Theme; label: string }[] = [
   { id: "system", label: "System" },

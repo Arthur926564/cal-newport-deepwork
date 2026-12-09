@@ -10,7 +10,7 @@ function at(offset, h, m = 0) {
   const d = new Date(appToday() + offset * DAY);
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m).getTime();
 }
-const fake = (ms) => ({ DEEPWORK_FAKE_NOW: String(ms) });
+const fake = (ms) => ({ CLOISTER_FAKE_NOW: String(ms) });
 
 test("shutdown ritual: edit, review tomorrow, complete, calm until morning", async (t) => {
   const notes = notificationHost();

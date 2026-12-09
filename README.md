@@ -1,4 +1,4 @@
-# Deep Work
+# Cloister
 
 A desktop app for practising Cal Newport's _Deep Work_: plan every minute of the day in
 blocks, run distraction-free deep sessions, track deep hours against one weekly target,
@@ -29,22 +29,22 @@ time, and your weekly review.
 
 ```sh
 make devroot     # once, only if webkit2gtk-4.1 is not installed (see Development)
-make package     # builds packaging/arch/deepwork-*.pkg.tar.zst
-sudo pacman -U packaging/arch/deepwork-*.pkg.tar.zst
+make package     # builds packaging/arch/cloister-*.pkg.tar.zst
+sudo pacman -U packaging/arch/cloister-*.pkg.tar.zst
 ```
 
 ### From source
 
 ```sh
 npm ci
-make build       # target/release/deepwork and target/release/deepwork-blockd
+make build       # target/release/cloister and target/release/cloister-blockd
 ```
 
 ## Site blocking helper (optional, needs sudo once)
 
 Blocking apps needs no privileges: matching processes of your user get SIGTERM. Blocking
 sites means writing `/etc/hosts`, which only root can do. So a tiny helper,
-`deepwork-blockd`, owns its own marked section of that file and keeps it only while the app
+`cloister-blockd`, owns its own marked section of that file and keeps it only while the app
 renews a 90-second **lease**:
 
 - the session ends, or an internet window opens → the app lifts the block at once;
@@ -52,7 +52,7 @@ renews a 90-second **lease**:
 - the helper stops, restarts or the machine reboots → it clears the section when starting
   and when stopping.
 
-With the package: `sudo systemctl enable --now deepwork-blockd@$(id -u).service`. From
+With the package: `sudo systemctl enable --now cloister-blockd@$(id -u).service`. From
 source, see [packaging/README-blockd.md](packaging/README-blockd.md). The research behind
 this choice (hosts vs firewall vs proxy vs browser extension) is in
 [docs/blocking-research.md](docs/blocking-research.md).
@@ -66,17 +66,17 @@ mini window needs a window rule. For Hyprland 0.53+ with a Lua config (`hyprland
 checked with `Hyprland --verify-config`:
 
 ```lua
-hl.exec_cmd("deepwork")
+hl.exec_cmd("cloister")
 
-hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("deepwork --toggle"))      -- start / pause
-hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("deepwork --distraction")) -- tally an urge
-hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("deepwork --mini"))        -- mini window
-hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("deepwork --show"))
+hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("cloister --toggle"))      -- start / pause
+hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("cloister --distraction")) -- tally an urge
+hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("cloister --mini"))        -- mini window
+hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("cloister --show"))
 
 -- The mini window: floating, on every workspace, top right, never steals focus.
 hl.window_rule({
-    name  = "deepwork-mini",
-    match = { title = "^Deep Work mini$" },
+    name  = "cloister-mini",
+    match = { title = "^Cloister mini$" },
     float            = true,
     pin              = true,
     size             = "320 48",
@@ -87,8 +87,8 @@ hl.window_rule({
 })
 ```
 
-With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, deepwork --mini`
-and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `size 320 48`,
+With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, cloister --mini`
+and the rule is `windowrulev2 = float, title:^(Cloister mini)$` (plus `pin`, `size 320 48`,
 `move 100%-340 50`, `noinitialfocus`). On X11 desktops the shortcuts work out of the box
 (configurable in Settings), and the mini window stays on top without any rule.
 
@@ -99,7 +99,7 @@ and the rule is `windowrulev2 = float, title:^(Deep Work mini)$` (plus `pin`, `s
 During a session, a small window with your intention and the **minutes** left (no ticking
 seconds) appears whenever the main window isn't in front, and goes away when you come back
 or the session ends. It's one thin line that slowly fills with "water" as the session goes;
-hover it for the Pause, _Urge_ and open buttons. It never takes keyboard focus. Toggle it with `M`, the tray, or `deepwork --mini`; turn the
+hover it for the Pause, _Urge_ and open buttons. It never takes keyboard focus. Toggle it with `M`, the tray, or `cloister --mini`; turn the
 automatic behaviour off in Settings.
 
 ## Keyboard
@@ -134,7 +134,7 @@ make screenshots
 - `crates/blockd`, `crates/blockproto`: the site-blocking helper and its protocol.
 - `src-tauri`: the shell (IPC commands, tray, shortcuts, notifications, blocking engine).
 - `src`: React views. They call `src/lib/api.ts` only; types are generated from Rust.
-- Builds from the repo run as a separate "Deep Work (dev)" app with its own data folder, so
+- Builds from the repo run as a separate "Cloister (dev)" app with its own data folder, so
   you can keep using the installed app while developing. Only `make package` builds the
   real one. An existing database is backed up before any migration.
 - `e2e`: end-to-end tests against the release binary. Blocking runs in dry-run mode there.

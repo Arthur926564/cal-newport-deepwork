@@ -1,20 +1,20 @@
 [Desktop Entry]
 Type=Application
-Name=Deep Work
+Name=Cloister
 GenericName=Focus timer and day planner
 Comment=Plan your day in blocks, run distraction-free deep sessions, shut down on time
-Exec=deepwork
-Icon=deepwork
+Exec=cloister
+Icon=cloister
 Terminal=false
 Categories=Office;ProjectManagement;Utility;
-Keywords=focus;pomodoro;timer;planner;deep work;newport;
-StartupWMClass=deepwork
+Keywords=focus;pomodoro;timer;planner;time blocking;deep work;distraction;
+StartupWMClass=cloister
 Actions=Toggle;Distraction;
 
 [Desktop Action Toggle]
 Name=Start or pause a session
-Exec=deepwork --toggle
+Exec=cloister --toggle
 
 [Desktop Action Distraction]
 Name=Log a resisted urge
-Exec=deepwork --distraction
+Exec=cloister --distraction

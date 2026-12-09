@@ -32,7 +32,7 @@ export function SettingsView() {
 const HOTKEYS = [
   ["hotkeyStart", "Start or pause a session", "--toggle"],
   ["hotkeyDistraction", "Log a distraction", "--distraction"],
-  ["hotkeyOpen", "Open Deep Work", "--show"],
+  ["hotkeyOpen", "Open Cloister", "--show"],
 ] as const;
 
 function SettingsForm({ initial }: { initial: Settings }) {
@@ -128,7 +128,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
             Show the mini window when you switch away
             <span className="text-muted block text-sm">
               A small timer with your intention and the minutes left. <kbd>M</kbd> or{" "}
-              <code>deepwork --mini</code> toggles it.
+              <code>cloister --mini</code> toggles it.
             </span>
           </span>
         </label>
@@ -193,7 +193,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
               value={draft[key]}
               onChange={(e) => set({ [key]: e.target.value })}
             />
-            <code className="text-muted text-sm">deepwork {flag}</code>
+            <code className="text-muted text-sm">cloister {flag}</code>
           </label>
         ))}
       </fieldset>

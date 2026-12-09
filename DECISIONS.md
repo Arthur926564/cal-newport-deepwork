@@ -286,6 +286,26 @@ So you can use the installed app while it is being developed:
 - Migration 0007 rebuilds `plan_blocks` (SQLite can't change a `CHECK`) to allow the new
   kind; a test proves existing blocks, soft-deleted ones included, come through.
 
+## D26 — Renamed to Cloister; GPL-3.0-or-later (2026-12-09)
+
+- **Why rename:** "Deep Work" is the book's title and the repo carried Cal Newport's name,
+  which is risky for a public project and impossible to own. Cloister (a quiet enclosed place
+  for focused work) was checked on GitHub (no productivity tool of that name), the AUR (free)
+  and the web (cloister.com is a hotel; cloister.app is the planned domain). The app is
+  described as "a planner and focus app inspired by the book _Deep Work_". Rejected: Carrel
+  (several young "calm, local-first" desktop apps already use it).
+- **Renamed everywhere** while the author is the only user, so no one else's setup breaks
+  later: product and window names, the `cloister` command, `cloister-blockd` with its unit,
+  socket and hosts markers, crates, the Arch package (`conflicts`/`replaces` `deepwork`),
+  `CLOISTER_*` test variables, export file names and the export format.
+- **Kept on purpose:** the identifier `local.deepwork.app` (it is the data folder and the
+  single-instance lock) and `deepwork.db`. Changing them needs a migration that copies the
+  data folder, planned as a separate step.
+- **Compatibility:** imports accept `deepwork-export` files; the helper also strips a hosts
+  section between the old `deepwork-blockd` markers, so a block left by the old helper is
+  cleared when the new one starts.
+- **License:** GPL-3.0-or-later. Anyone may use and change it; distributed changes stay open.
+
 ## Open questions for me
 
 - **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).

@@ -46,7 +46,7 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
   // A Monday at 10:00 local time, inside the default schedule and outside its windows.
   const monday = new Date(2026, 10, 30, 10, 0).getTime();
   const app = await launch({
-    env: { DEEPWORK_BLOCKER: `dry-run:${log}`, DEEPWORK_FAKE_NOW: String(monday) },
+    env: { CLOISTER_BLOCKER: `dry-run:${log}`, CLOISTER_FAKE_NOW: String(monday) },
   });
   try {
     await waitFor(() => readLog(log).some((l) => l.op === "clear"), "startup clean-up");
@@ -109,7 +109,7 @@ test("a crashed app never leaves sites blocked: the real helper drops the lease"
   writeFileSync(hosts, original);
   const socket = join(tmp, "blockd.sock");
   const daemon = spawn(
-    resolve(import.meta.dirname, "../target/release/deepwork-blockd"),
+    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );
@@ -117,7 +117,7 @@ test("a crashed app never leaves sites blocked: the real helper drops the lease"
   await waitFor(() => readFileSync(hosts, "utf8") === original, "daemon up");
 
   const dataDir = freshDataDir();
-  const env = { DEEPWORK_BLOCKD_SOCKET: socket, DEEPWORK_BLOCK_LEASE_SECS: "3" };
+  const env = { CLOISTER_BLOCKD_SOCKET: socket, CLOISTER_BLOCK_LEASE_SECS: "3" };
   let app = await launch({ dataDir, env });
   try {
     await app.goTo("blocking");

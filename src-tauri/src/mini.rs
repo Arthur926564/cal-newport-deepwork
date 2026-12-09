@@ -2,21 +2,21 @@
 //!
 //! It shows during a session whenever the main window isn't in front, and hides when you
 //! come back to it or the session ends. You can also toggle it by hand (`M`, the tray,
-//! `deepwork --mini`); that choice holds until the session ends.
+//! `cloister --mini`); that choice holds until the session ends.
 //!
 //! Staying on top and on every workspace is up to the window manager: Tauri asks for it
 //! (works on X11, macOS, Windows), Wayland compositors need rules (README, Hyprland).
 
 use std::sync::Mutex;
 
-use deepwork_core::{sessions, settings};
+use cloister_core::{sessions, settings};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::state::{now_ms, AppState};
 
 pub const LABEL: &str = "mini";
 /// Stable title so compositor rules can match it.
-pub const TITLE: &str = "Deep Work mini";
+pub const TITLE: &str = "Cloister mini";
 
 #[derive(Debug, Default)]
 pub struct Mini {

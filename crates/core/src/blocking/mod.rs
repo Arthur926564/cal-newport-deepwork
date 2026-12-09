@@ -5,7 +5,7 @@ pub mod policy;
 pub mod procs;
 
 use chrono::{Datelike, TimeZone, Timelike};
-use deepwork_blockproto::{expand, normalize_domain};
+use cloister_blockproto::{expand, normalize_domain};
 use serde::Serialize;
 use ts_rs::TS;
 

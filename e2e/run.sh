@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/deepwork-e2e.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/cloister-e2e.XXXXXX")
 Xvfb -displayfd 3 -screen 0 1280x900x24 -nolisten tcp 3>"$tmp/display" 2>"$tmp/xvfb.log" &
 xvfb=$!
 trap 'kill $xvfb 2>/dev/null || true; wait $xvfb 2>/dev/null || true; rm -rf "$tmp"' EXIT
@@ -21,5 +21,5 @@ env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
   XDG_RUNTIME_DIR="$tmp/runtime" XDG_DATA_HOME="$tmp/data" \
   XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
   WEBKIT_DISABLE_DMABUF_RENDERER=1 E2E_TMP="$tmp" NO_AT_BRIDGE=1 \
-  DEEPWORK_BLOCKER="dry-run:$tmp/blocker.jsonl" DEEPWORK_EXPORT_DIR="$tmp/exports" \
+  CLOISTER_BLOCKER="dry-run:$tmp/blocker.jsonl" CLOISTER_EXPORT_DIR="$tmp/exports" \
   dbus-run-session --config-file=e2e/dbus.conf -- node --test --test-concurrency=1 --test-reporter=spec "${files[@]}"

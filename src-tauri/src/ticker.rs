@@ -3,8 +3,8 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use deepwork_core::reminders::{self, Reminder, Sent};
-use deepwork_core::sessions;
+use cloister_core::reminders::{self, Reminder, Sent};
+use cloister_core::sessions;
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
@@ -64,7 +64,7 @@ pub fn step(app: &AppHandle) {
         }
     }
     // Blocking follows the session and the internet schedule, re-evaluated every tick.
-    let plan = deepwork_core::blocking::evaluate(&state.db(), now_ms(), &tz());
+    let plan = cloister_core::blocking::evaluate(&state.db(), now_ms(), &tz());
     match plan {
         Ok(plan) => state.blocker().sync(plan, now_ms()),
         Err(e) => eprintln!("blocking evaluation failed: {e}"),

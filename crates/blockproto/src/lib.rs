@@ -1,13 +1,19 @@
-//! Shared by the app and `deepwork-blockd`: what a valid blocked name is, how the hosts
+//! Shared by the app and `cloister-blockd`: what a valid blocked name is, how the hosts
 //! section looks, and the request/response protocol (one JSON object per line).
 
 use serde::{Deserialize, Serialize};
 
-pub const BEGIN: &str = "# BEGIN deepwork-blockd (managed, do not edit)";
-pub const END: &str = "# END deepwork-blockd";
+pub const BEGIN: &str = "# BEGIN cloister-blockd (managed, do not edit)";
+pub const END: &str = "# END cloister-blockd";
+/// The markers used before the app was renamed (D26). A section between them is ours too:
+/// stripping it lets the new helper clear a block the old one left behind.
+const LEGACY: [(&str, &str); 1] = [(
+    "# BEGIN deepwork-blockd (managed, do not edit)",
+    "# END deepwork-blockd",
+)];
 pub const MAX_DOMAINS: usize = 2000;
 pub const MAX_LEASE_SECS: u64 = 300;
-pub const DEFAULT_SOCKET: &str = "/run/deepwork-blockd/blockd.sock";
+pub const DEFAULT_SOCKET: &str = "/run/cloister-blockd/blockd.sock";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -78,19 +84,22 @@ pub fn expand(domains: &[String]) -> Vec<String> {
     out
 }
 
-/// `hosts` without our section (and without the blank line we add before it).
+/// `hosts` without our section, current or legacy (and without the blank line we add
+/// before it).
 pub fn strip_section(hosts: &str) -> String {
+    let markers = || std::iter::once((BEGIN, END)).chain(LEGACY);
     let mut out = String::with_capacity(hosts.len());
-    let mut inside = false;
+    let mut inside: Option<&str> = None;
     for line in hosts.lines() {
-        if line.trim() == BEGIN {
-            inside = true;
+        let line_t = line.trim();
+        if let Some(end) = inside {
+            if line_t == end {
+                inside = None;
+            }
             continue;
         }
-        if inside {
-            if line.trim() == END {
-                inside = false;
-            }
+        if let Some((_, end)) = markers().find(|(begin, _)| line_t == *begin) {
+            inside = Some(end);
             continue;
         }
         out.push_str(line);
@@ -185,6 +194,19 @@ mod tests {
         assert_eq!(render(&blocked, &["a.com".into()]), blocked);
         let no_newline = render("127.0.0.1 localhost", &["a.com".into()]);
         assert!(no_newline.starts_with("127.0.0.1 localhost\n\n# BEGIN"));
+    }
+
+    #[test]
+    fn strips_the_section_left_by_the_old_helper() {
+        let original = "127.0.0.1 localhost\n";
+        let legacy = format!(
+            "{original}\n# BEGIN deepwork-blockd (managed, do not edit)\n0.0.0.0 a.com\n\
+             :: a.com\n# END deepwork-blockd\n"
+        );
+        assert_eq!(strip_section(&legacy), original);
+        let both = render(&legacy, &["b.com".into()]);
+        assert!(!both.contains("deepwork") && both.contains("0.0.0.0 b.com"));
+        assert_eq!(render(&both, &[]), original);
     }
 
     #[test]

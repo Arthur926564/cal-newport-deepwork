@@ -48,7 +48,7 @@ const only = async (app, title) => {
 
 test("a weekly commitment repeats, follows edits, and stops", async () => {
   const dataDir = freshDataDir();
-  const app = await launch({ dataDir, env: { DEEPWORK_FAKE_NOW: String(todayAt(10)) } });
+  const app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(todayAt(10)) } });
   try {
     await app.goTo("plan");
     await app.waitForText("No blocks yet");

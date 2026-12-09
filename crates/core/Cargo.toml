@@ -1,12 +1,12 @@
 [package]
-name = "deepwork-core"
+name = "cloister-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-deepwork-blockproto = { path = "../blockproto" }
+cloister-blockproto = { path = "../blockproto" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 rusqlite_migration = "2.9.0"

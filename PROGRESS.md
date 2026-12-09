@@ -44,12 +44,21 @@ nothing outside the project was modified (`/etc/hosts` untouched).
   choosing "Apply to this and following" updates the rest; the past never changes. A new
   hatched "Commitment" kind for lectures and TA hours, also shown in the weekly review.
 
+- **Renamed to Cloister, licensed GPL-3.0-or-later** (D26). Your data stays where it is
+  (`~/.local/share/local.deepwork.app`). To switch your installed app over:
+  1. `sudo systemctl disable --now deepwork-blockd@$(id -u).service` (before upgrading).
+  2. `make package && sudo pacman -U packaging/arch/cloister-0.1.0-1-x86_64.pkg.tar.zst`
+     (it replaces the `deepwork` package).
+  3. `sudo systemctl enable --now cloister-blockd@$(id -u).service`
+  4. In `hyprland.lua`: `deepwork` → `cloister` in the binds and exec, and the window rule
+     title `^Deep Work mini$` → `^Cloister mini$`.
+
 ## You need to do (5 minutes)
 
 1. `sudo pacman -S --needed webkit2gtk-4.1` (until then, `make devroot` provides a local copy
    for building and testing).
-2. `make package && sudo pacman -U packaging/arch/deepwork-0.1.0-1-x86_64.pkg.tar.zst`
-3. To block sites: `sudo systemctl enable --now deepwork-blockd@$(id -u).service`
+2. `make package && sudo pacman -U packaging/arch/cloister-0.1.0-1-x86_64.pkg.tar.zst`
+3. To block sites: `sudo systemctl enable --now cloister-blockd@$(id -u).service`
 4. In `~/.config/hypr/hyprland.lua`: the binds and the mini-window rule from the README's
    "Hyprland" section (Lua syntax for your 0.57, validated with `Hyprland --verify-config`).
 5. Run it on your real session once and tell me what looks off. I only ever ran the GUI

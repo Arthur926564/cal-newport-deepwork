@@ -1,6 +1,6 @@
 //! Tray icon: remaining time in the title and first menu row, start/pause/end controls.
 
-use deepwork_core::sessions::{self, OpenSession, SessionStatus};
+use cloister_core::sessions::{self, OpenSession, SessionStatus};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
@@ -96,7 +96,7 @@ fn build_menu(app: &AppHandle, open: Option<&OpenSession>) -> tauri::Result<Menu
     menu.append(&MenuItem::with_id(
         app,
         "show",
-        "Open Deep Work",
+        "Open Cloister",
         true,
         None::<&str>,
     )?)?;
