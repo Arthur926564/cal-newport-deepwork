@@ -1,11 +1,17 @@
 // Demo data and README screenshots: `make screenshots` (writes docs/screenshots/).
+import { spawn } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { freshDataDir, launch } from "./harness.mjs";
+import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedDistractions, seedPlan, seedRows, seedSessions } from "./seed.mjs";
 
 const DAY = 86_400_000;
-// Thursday 3 December 2026, 10:20 local time.
+// Thursday 3 December 2026, 10:20 local time: the plan and the review.
 const NOW = new Date(2026, 11, 3, 10, 20).getTime();
+// 11:02 the same day: a deep session started at 10:20 is 42 minutes in.
+const SESSION_START = NOW;
+const LATER = new Date(2026, 11, 3, 11, 2).getTime();
 const TODAY = Date.UTC(2026, 11, 3);
 const MONDAY = TODAY - 3 * DAY;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -72,7 +78,7 @@ test("README screenshots", async () => {
       replanFrom: 600,
       blocks: [
         day[0],
-        { ...day[1], end: 600 },
+        { ...day[1], key: "k-thesis-morning", end: 600 },
         { ...day[1], start: 620, end: 700, title: "Thesis: results chapter" },
         { kind: "break", title: "Walk", start: 700, end: 720 },
         { kind: "shallow", title: "Email and reviews", start: 720, end: 750 },
@@ -112,19 +118,48 @@ test("README screenshots", async () => {
     await app.waitForText("urges resisted");
     await app.screenshot("weekly-review");
 
-    await app.goTo("blocking");
-    await app.waitForText("news.ycombinator.com");
-    await app.screenshot("blocking");
-
     await app.goTo("shutdown");
     await app.waitForText("Review tomorrow's plan");
     await app.screenshot("shutdown");
+  } finally {
+    await app.quit();
+  }
 
-    await app.goTo("plan");
-    await app.press("j");
-    await app.press("j");
-    await app.press("j");
-    await app.press("s");
+  // The deep block's session, already 42 minutes in, so the shots show real focus time.
+  seedRows(dataDir, {
+    sessions: [
+      {
+        intention: "Thesis: results chapter",
+        location: "Library, third floor",
+        rules: "No email, phone in the bag",
+        planned_minutes: 80,
+        local_date: iso(TODAY),
+        started_at: SESSION_START,
+        status: "running",
+        last_seen_at: LATER,
+        interrupted: 0,
+        accomplished: "",
+        distraction_notes: "",
+        plan_block_key: keyThesis,
+      },
+    ],
+  });
+
+  // A real site-blocking helper, unprivileged, on a temporary hosts file: the Blocking
+  // screen shows it connected. Apps stay dry-run (e2e/run.sh), so nothing is stopped.
+  const hosts = join(process.env.E2E_TMP, "hosts");
+  writeFileSync(hosts, "127.0.0.1 localhost\n");
+  const socket = join(process.env.E2E_TMP, "blockd.sock");
+  const daemon = spawn(
+    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
+    ["--hosts", hosts, "--socket", socket],
+    { stdio: "inherit" },
+  );
+  app = await launch({
+    dataDir,
+    env: { CLOISTER_FAKE_NOW: String(LATER), CLOISTER_BLOCKD_SOCKET: socket },
+  });
+  try {
     await app.waitForText("Thesis: results chapter", "[data-testid=intention]");
     await app.press("d");
     await app.press("d");
@@ -139,6 +174,12 @@ test("README screenshots", async () => {
     await app.waitForText("In session", "[data-testid=session-chip]");
     await app.execute("document.querySelector('nav').dispatchEvent(new MouseEvent('mouseleave'))");
     await app.screenshot("plan-in-session");
+
+    await app.goTo("blocking");
+    await app.waitForText("Site blocking helper connected.");
+    await app.waitForText("during your deep session");
+    await waitFor(() => readFileSync(hosts, "utf8").includes("reddit.com"), "sites blocked");
+    await app.screenshot("blocking");
     await app.goTo("focus");
 
     await app.press("e");
@@ -157,5 +198,6 @@ test("README screenshots", async () => {
     await app.screenshot("calm");
   } finally {
     await app.quit();
+    daemon.kill();
   }
 });
