@@ -83,12 +83,14 @@ export function BlockingView() {
 }
 
 const ENABLE_COMMAND = "sudo systemctl enable --now cloister-blockd@$(id -u).service";
+const LOG_COMMAND = "journalctl -u cloister-blockd@$(id -u).service";
 
 type TurnOn =
   | { phase: "idle" }
   | { phase: "waiting" }
   | { phase: "starting" }
-  | { phase: "failed"; reason: string };
+  // `hint` and `command`: what to try next.
+  | { phase: "failed"; reason: string; hint: string; command: string };
 
 /** The helper is installed but off: one click, and the system asks for the password. */
 function TurnOnHelper() {
@@ -96,20 +98,39 @@ function TurnOnHelper() {
   // This view unmounts once the helper connects (the status poll sees it); still here 10 s
   // after systemctl succeeded means the helper was turned on but isn't answering.
   const timer = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(timer.current);
+    };
+  }, []);
 
   async function turnOn() {
     setState({ phase: "waiting" });
     try {
       await api.helperEnable();
+      if (!mounted.current) return;
       setState({ phase: "starting" });
       timer.current = window.setTimeout(
         () =>
-          setState({ phase: "failed", reason: "The helper was turned on but isn't answering." }),
+          setState({
+            phase: "failed",
+            reason: "The helper was turned on but isn't answering.",
+            hint: "Its log says why:",
+            command: LOG_COMMAND,
+          }),
         10_000,
       );
     } catch (err) {
-      setState({ phase: "failed", reason: errorMessage(err) });
+      if (!mounted.current) return;
+      setState({
+        phase: "failed",
+        reason: errorMessage(err),
+        hint: "You can turn it on from a terminal instead:",
+        command: ENABLE_COMMAND,
+      });
     }
   }
 
@@ -126,7 +147,7 @@ function TurnOnHelper() {
         </button>
         {state.phase === "waiting" && (
           <span role="status" className="text-muted text-sm">
-            Waiting for your password…
+            Waiting for the password…
           </span>
         )}
         {state.phase === "starting" && (
@@ -136,27 +157,28 @@ function TurnOnHelper() {
         )}
       </div>
       <p className="text-muted mt-2 text-sm">
-        Your system will ask for your password. Cloister then blocks only the sites on your list,
-        only when it should, and the block lifts by itself if Cloister stops.
+        Your system will ask for an administrator's password, perhaps twice. Cloister then blocks
+        only the sites on your list, only when it should, and the block lifts by itself if Cloister
+        stops.
       </p>
       {state.phase === "failed" && (
         <div className="mt-3" role="alert">
           <p className="text-alert text-sm">{state.reason}</p>
-          <p className="text-muted mt-1 text-sm">You can turn it on from a terminal instead:</p>
-          <CommandBox />
+          <p className="text-muted mt-1 text-sm">{state.hint}</p>
+          <CommandBox command={state.command} />
         </div>
       )}
     </div>
   );
 }
 
-/** The command, selectable, with a Copy button (selects it if the clipboard is refused). */
-function CommandBox() {
+/** A command, selectable, with a Copy button (selects it if the clipboard is refused). */
+function CommandBox({ command }: { command: string }) {
   const pre = useRef<HTMLPreElement>(null);
   const [note, setNote] = useState("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(ENABLE_COMMAND);
+      await navigator.clipboard.writeText(command);
       setNote("Copied.");
     } catch {
       const range = document.createRange();
@@ -173,7 +195,7 @@ function CommandBox() {
         ref={pre}
         className="bg-sheet border-rule flex-1 overflow-x-auto rounded-md border p-3 text-xs select-all"
       >
-        {ENABLE_COMMAND}
+        {command}
       </pre>
       <button type="button" className="btn px-2.5 py-1 text-sm" onClick={() => void copy()}>
         Copy

@@ -394,29 +394,49 @@ pub fn recurring_stop(
     Ok(change)
 }
 
-use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind};
+use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
     Ok(state.blocker().status())
 }
 
+/// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
+/// is up must not start another.
+static ENABLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Turn the site-blocking helper on for this user. The system asks for the password, so
 /// this waits on a background thread; the Blocking view's poll shows the helper connect.
 #[tauri::command]
 pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
+    use std::sync::atomic::Ordering;
+    let refuse = |message: &str| CommandError {
+        kind: "conflict",
+        message: message.into(),
+    };
     {
         let state = app.state::<AppState>();
-        if state.dev || !state.blocker().can_enable_helper() {
-            return Err(CommandError {
-                kind: "conflict",
-                message: "Only the installed app turns the system's helper on.".into(),
-            });
+        let mut blocker = state.blocker();
+        if state.dev || !blocker.can_enable_helper() {
+            return Err(refuse(
+                "Only the installed app turns the system's helper on.",
+            ));
+        }
+        // Checked here, not only in the page: never enable it next to another account's.
+        if blocker.helper() != Helper::Off {
+            return Err(refuse(
+                "Site blocking isn't off: there is nothing to turn on.",
+            ));
         }
     }
+    if ENABLING.swap(true, Ordering::SeqCst) {
+        return Err(refuse("Already waiting for your password."));
+    }
     let uid = unsafe { libc::getuid() };
-    tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid))
-        .await
+    let result =
+        tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid)).await;
+    ENABLING.store(false, Ordering::SeqCst);
+    result
         .map_err(|e| CommandError {
             kind: "internal",
             message: e.to_string(),

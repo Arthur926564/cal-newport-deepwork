@@ -6,6 +6,7 @@
 //! clears at startup and on exit. See docs/blocking-research.md.
 
 use std::collections::VecDeque;
+use std::ffi::OsStr;
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::os::unix::net::UnixStream;
@@ -43,6 +44,8 @@ pub struct DaemonSites {
     /// Where to look for the helper's unit when it doesn't answer. Empty unless this is the
     /// installed app talking to the real helper, so tests and dev builds never report `Off`.
     unit_dirs: Vec<PathBuf>,
+    /// This account: a helper enabled for another one makes the button unsafe.
+    uid: u32,
 }
 
 impl DaemonSites {
@@ -83,21 +86,58 @@ impl SiteBlocker for DaemonSites {
         match self.ask(&Request::Status) {
             Ok(r) if r.ok => Helper::Connected,
             Ok(_) => Helper::Error,
-            Err(e) => helper_state(e.kind(), unit_installed(&self.unit_dirs)),
+            Err(e) => helper_state(
+                e.kind(),
+                unit_installed(&self.unit_dirs),
+                enabled_for_other_account(&self.unit_dirs, self.uid),
+            ),
         }
     }
 }
 
 /// What a failed connection to the helper's socket means.
-fn helper_state(error: ErrorKind, unit_installed: bool) -> Helper {
+fn helper_state(error: ErrorKind, unit_installed: bool, other_account: bool) -> Helper {
     match error {
+        // Not running, but enabled for another account (restarting, stopped or failed): the
+        // helper serves one account, so turning it on here would take it from them.
+        ErrorKind::NotFound | ErrorKind::ConnectionRefused if other_account => Helper::OtherUser,
         // No socket, or nobody listening: the helper isn't running.
         ErrorKind::NotFound | ErrorKind::ConnectionRefused if unit_installed => Helper::Off,
         ErrorKind::NotFound | ErrorKind::ConnectionRefused => Helper::NotInstalled,
-        // The socket belongs to the account the helper was turned on for.
+        // The socket belongs to the account the helper was turned on for. (For a moment while
+        // the helper starts, the socket is root's before it is handed over: one poll may say
+        // so; the next one is right.)
         ErrorKind::PermissionDenied => Helper::OtherUser,
         _ => Helper::Error,
     }
+}
+
+/// Whether `systemctl enable` linked the helper for another account: an instance symlink in a
+/// `*.wants` folder whose instance (the uid) isn't `uid`.
+fn enabled_for_other_account(dirs: &[PathBuf], uid: u32) -> bool {
+    dirs.iter()
+        .filter_map(|d| std::fs::read_dir(d).ok())
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".wants"))
+        .filter_map(|e| std::fs::read_dir(e.path()).ok())
+        .flatten()
+        .flatten()
+        .any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .strip_prefix("cloister-blockd@")
+                .and_then(|rest| rest.strip_suffix(".service"))
+                .and_then(|id| id.parse::<u32>().ok())
+                .is_some_and(|id| id != uid)
+        })
+}
+
+/// Whether the engine talks to the system's own helper: no test override of any kind
+/// (`CLOISTER_BLOCKER`, `CLOISTER_BLOCKD_SOCKET`) and not a dev build. Only then may the app
+/// report `Off` or run systemctl.
+fn is_real_helper(blocker: Option<&OsStr>, socket: Option<&OsStr>, dev: bool) -> bool {
+    blocker.is_none() && socket.is_none() && !dev
 }
 
 /// `CLOISTER_BLOCKD_UNIT_DIR`: where a test pretends the helper's unit is installed, to show
@@ -140,6 +180,9 @@ pub fn enable_helper(uid: u32) -> Result<(), String> {
     let out = Command::new(systemctl())
         .args(enable_args(uid))
         .stdin(Stdio::null())
+        // An AppImage's runtime libraries are for the app, not for the system's systemctl.
+        .env_remove("LD_LIBRARY_PATH")
+        .env_remove("LD_PRELOAD")
         .output()
         .map_err(|e| format!("Could not run systemctl: {e}"))?;
     if out.status.success() {
@@ -149,22 +192,31 @@ pub fn enable_helper(uid: u32) -> Result<(), String> {
     }
 }
 
-/// A short reason from systemctl's error output.
+/// A short reason from systemctl's error output. `enable --now` enables first (logging
+/// "Created symlink …") and starts second, so a failure may leave the helper enabled.
 fn enable_failure(stderr: &str) -> String {
     let lower = stderr.to_lowercase();
-    if lower.contains("interactive authentication required") {
-        "This desktop has no password dialog (polkit agent), so Cloister can't ask for you.".into()
-    } else if lower.contains("access denied")
-        || lower.contains("not authorized")
-        || lower.contains("cancel")
-    {
-        "The password request was cancelled or refused.".into()
+    let reason = if lower.contains("interactive authentication required") {
+        "This desktop has no password dialog (polkit agent), so Cloister can't ask for you."
+            .to_string()
+    } else if lower.contains("access denied") || lower.contains("not authorized") {
+        "The password request was cancelled or refused.".to_string()
     } else {
-        stderr
+        let lines: Vec<&str> = stderr
             .lines()
             .map(str::trim)
-            .find(|l| !l.is_empty())
-            .map_or_else(|| "systemctl failed.".into(), str::to_string)
+            .filter(|l| !l.is_empty())
+            .collect();
+        lines
+            .iter()
+            .find(|l| l.starts_with("Failed") || l.starts_with("Job for"))
+            .or(lines.last())
+            .map_or_else(|| "systemctl failed.".to_string(), |l| l.to_string())
+    };
+    if lower.contains("created symlink") {
+        format!("{reason} Site blocking is enabled, though, and starts when the computer restarts.")
+    } else {
+        reason
     }
 }
 
@@ -247,7 +299,15 @@ impl Engine {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(90);
-        let (sites, apps, real_helper): (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) =
+        let blocker_env = std::env::var_os("CLOISTER_BLOCKER");
+        let socket_env = std::env::var_os("CLOISTER_BLOCKD_SOCKET");
+        let real_helper = is_real_helper(
+            blocker_env.as_deref(),
+            socket_env.as_deref(),
+            dev_log.is_some(),
+        );
+        let uid = unsafe { libc::getuid() };
+        let (sites, apps): (Box<dyn SiteBlocker>, Box<dyn AppStopper>) =
             match std::env::var("CLOISTER_BLOCKER")
                 .ok()
                 .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
@@ -260,24 +320,24 @@ impl Engine {
                             Some(socket) => Box::new(DaemonSites {
                                 socket: socket.into(),
                                 unit_dirs: test_unit_dirs(),
+                                uid,
                             }),
                             None => Box::new(d.clone()),
                         };
-                    (sites, Box::new(d), false)
+                    (sites, Box::new(d))
                 }
                 None => {
-                    let test_socket = std::env::var_os("CLOISTER_BLOCKD_SOCKET");
-                    let real = test_socket.is_none();
                     let sites = DaemonSites {
-                        socket: test_socket
+                        socket: socket_env
                             .map_or_else(|| PathBuf::from(DEFAULT_SOCKET), PathBuf::from),
-                        unit_dirs: if real {
+                        unit_dirs: if real_helper {
                             UNIT_DIRS.iter().map(PathBuf::from).collect()
                         } else {
                             test_unit_dirs()
                         },
+                        uid,
                     };
-                    (Box::new(sites), Box::new(SignalStopper), real)
+                    (Box::new(sites), Box::new(SignalStopper))
                 }
             };
         Self {
@@ -367,6 +427,11 @@ impl Engine {
         self.real_helper
     }
 
+    /// Ask the helper how it is, now.
+    pub fn helper(&mut self) -> Helper {
+        self.sites.helper()
+    }
+
     pub fn status(&mut self) -> Option<Enforcement> {
         let plan = self.plan.clone()?;
         Some(Enforcement {
@@ -385,25 +450,41 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::UnixListener;
 
-    /// A fresh folder for one test.
-    fn scratch(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("cloister-blocker-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
+    /// A fresh folder for one test, removed when the test ends.
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir()
+                .join(format!("cloister-blocker-{}-{name}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
     }
 
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    const ME: u32 = 1000;
+
     fn sites(socket: PathBuf, unit_dirs: Vec<PathBuf>) -> DaemonSites {
-        DaemonSites { socket, unit_dirs }
+        DaemonSites {
+            socket,
+            unit_dirs,
+            uid: ME,
+        }
     }
 
     #[test]
     fn a_silent_helper_is_off_only_when_its_unit_is_installed() {
-        let dir = scratch("off");
-        let units = dir.join("units");
+        let dir = Scratch::new("off");
+        let units = dir.0.join("units");
         std::fs::create_dir_all(&units).unwrap();
-        let socket = dir.join("blockd.sock");
+        let socket = dir.0.join("blockd.sock");
 
         // No socket, no unit: an AppImage or a build from source.
         assert_eq!(
@@ -429,13 +510,34 @@ mod tests {
     }
 
     #[test]
+    fn a_helper_enabled_for_another_account_is_theirs_even_while_it_restarts() {
+        let dir = Scratch::new("enabled");
+        let units = dir.0.join("units");
+        let wants = units.join("multi-user.target.wants");
+        std::fs::create_dir_all(&wants).unwrap();
+        std::fs::write(units.join(UNIT_FILE), "[Unit]\n").unwrap();
+        let socket = dir.0.join("blockd.sock");
+
+        // Enabled for this account but not running (crashed, stopped): one click fixes it.
+        std::fs::write(wants.join(format!("cloister-blockd@{ME}.service")), "").unwrap();
+        assert_eq!(
+            sites(socket.clone(), vec![units.clone()]).helper(),
+            Helper::Off
+        );
+
+        // Enabled for someone else: never offer to take it over.
+        std::fs::write(wants.join("cloister-blockd@1001.service"), "").unwrap();
+        assert_eq!(sites(socket, vec![units]).helper(), Helper::OtherUser);
+    }
+
+    #[test]
     fn a_socket_we_may_not_open_belongs_to_another_account() {
         // Root ignores file permissions, so this case can't be staged as root.
         if unsafe { libc::geteuid() } == 0 {
             return;
         }
-        let dir = scratch("other");
-        let socket = dir.join("blockd.sock");
+        let dir = Scratch::new("other");
+        let socket = dir.0.join("blockd.sock");
         let _listener = UnixListener::bind(&socket).unwrap();
         std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o000)).unwrap();
         assert_eq!(sites(socket, Vec::new()).helper(), Helper::OtherUser);
@@ -444,18 +546,36 @@ mod tests {
     #[test]
     fn connection_errors_map_to_states() {
         assert_eq!(
-            helper_state(ErrorKind::NotFound, false),
+            helper_state(ErrorKind::NotFound, false, false),
             Helper::NotInstalled
         );
         assert_eq!(
-            helper_state(ErrorKind::ConnectionRefused, true),
+            helper_state(ErrorKind::ConnectionRefused, true, false),
             Helper::Off
         );
         assert_eq!(
-            helper_state(ErrorKind::PermissionDenied, true),
+            helper_state(ErrorKind::NotFound, true, true),
             Helper::OtherUser
         );
-        assert_eq!(helper_state(ErrorKind::TimedOut, true), Helper::Error);
+        assert_eq!(
+            helper_state(ErrorKind::PermissionDenied, true, false),
+            Helper::OtherUser
+        );
+        assert_eq!(
+            helper_state(ErrorKind::TimedOut, true, false),
+            Helper::Error
+        );
+    }
+
+    #[test]
+    fn only_the_installed_app_talks_to_the_system_helper() {
+        let some = Some(OsStr::new("x"));
+        assert!(is_real_helper(None, None, false));
+        // Any test override, a dry run or not, and any dev build: never.
+        assert!(!is_real_helper(some, None, false));
+        assert!(!is_real_helper(None, some, false));
+        assert!(!is_real_helper(None, None, true));
+        assert!(!is_real_helper(some, some, true));
     }
 
     #[test]
@@ -477,31 +597,30 @@ mod tests {
             enable_failure("Failed to enable unit: Interactive authentication required.\n")
                 .contains("no password dialog")
         );
-        assert!(enable_failure("Failed to start unit: Access denied\n").contains("cancelled"));
         assert_eq!(
-            enable_failure(
-                "\nFailed to enable unit: Unit file cloister-blockd@.service does not exist.\n"
-            ),
-            "Failed to enable unit: Unit file cloister-blockd@.service does not exist."
+            enable_failure("Failed to start unit: Access denied\n"),
+            "The password request was cancelled or refused."
         );
+        // Enabled, then the start failed: say why, and that it is enabled.
+        let partly = enable_failure(
+            "Created symlink '/etc/systemd/system/multi-user.target.wants/cloister-blockd@1000.service' → '/usr/lib/systemd/system/cloister-blockd@.service'.\n\
+             Job for cloister-blockd@1000.service failed because the control process exited with error code.\n\
+             See \"systemctl status cloister-blockd@1000.service\" for details.\n",
+        );
+        assert!(
+            partly.starts_with("Job for cloister-blockd@1000.service failed"),
+            "{partly}"
+        );
+        assert!(
+            partly.contains("starts when the computer restarts"),
+            "{partly}"
+        );
+        // A start cancelled after the enable went through.
+        assert!(
+            enable_failure("Created symlink …\nFailed to start unit: Access denied\n")
+                .contains("enabled, though")
+        );
+        assert_eq!(enable_failure("one\ntwo\n"), "two");
         assert_eq!(enable_failure(""), "systemctl failed.");
-    }
-
-    #[test]
-    fn only_the_installed_app_may_turn_the_helper_on() {
-        // e2e/run.sh and dev builds take the dry-run branch.
-        let engine = Engine {
-            sites: Box::new(sites(PathBuf::from("/nonexistent"), Vec::new())),
-            apps: Box::new(SignalStopper),
-            real_helper: false,
-            lease_secs: 90,
-            applied: None,
-            next_site_sync: None,
-            next_scan: None,
-            stopped: VecDeque::new(),
-            error: None,
-            plan: None,
-        };
-        assert!(!engine.can_enable_helper());
     }
 }

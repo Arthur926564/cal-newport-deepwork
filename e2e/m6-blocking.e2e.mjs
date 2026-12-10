@@ -103,7 +103,7 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
   }
 });
 
-test("tests never offer to turn on the system's helper, even where its unit is installed", async () => {
+test("with a test socket, the system's own helper unit is never looked at", async () => {
   // A test socket nobody listens on: the helper looks off, but only the installed app,
   // talking to the system's helper, may offer the button (and run systemctl).
   const env = { CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock") };
