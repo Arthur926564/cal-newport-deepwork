@@ -14,6 +14,7 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0005_rituals.sql")),
     M::up(include_str!("../migrations/0006_blocking.sql")),
     M::up(include_str!("../migrations/0007_recurring.sql")),
+    M::up(include_str!("../migrations/0008_calendars.sql")),
 ];
 
 pub fn migrations() -> Migrations<'static> {
@@ -212,7 +213,10 @@ mod tests {
         );
         db.conn
             .execute(
-                "INSERT INTO plan_blocks VALUES ('d', 1, 1, NULL, 'r', 'k3', 'commitment', 'TA', 840, 960, NULL)",
+                "INSERT INTO plan_blocks
+                   (id, created_at, updated_at, deleted_at, revision_id, key, kind, title,
+                    start_min, end_min, recurring_id)
+                 VALUES ('d', 1, 1, NULL, 'r', 'k3', 'commitment', 'TA', 840, 960, NULL)",
                 [],
             )
             .unwrap();

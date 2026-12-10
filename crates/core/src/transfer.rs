@@ -137,6 +137,7 @@ mod tests {
                 start_min: 600,
                 end_min: 660,
                 recurring_id: None,
+                event_id: None,
             }],
             T,
             &Utc,
@@ -151,6 +152,7 @@ mod tests {
             start_min: 855,
             end_min: 960,
             recurring_id: None,
+            event_id: None,
         };
         planner::save(&mut db, "2026-12-08", vec![ta], T, &Utc).unwrap();
         let ta_id = planner::load(&db, Some("2026-12-08"), None, T, &Utc)
@@ -163,6 +165,11 @@ mod tests {
             ends_on: Some("2026-12-22".into()),
         };
         recurring::create(&mut db, "2026-12-08", &ta_id, weekly, T, &Utc).unwrap();
+        let timetable = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Autumn\r\nBEGIN:VEVENT\r\nUID:algo\r\n\
+            DTSTART:20261207T091500\r\nDTEND:20261207T110000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n\
+            SUMMARY:Algorithms\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        crate::calendar::import(&mut db, timetable, "autumn.ics", None, T, &Utc).unwrap();
+        planner::load(&db, Some("2026-12-07"), None, T, &Utc).unwrap();
         let id = sessions::start(
             &mut db,
             NewSession {
@@ -308,7 +315,7 @@ mod tests {
         assert_eq!(files.len(), bulk::tables(db.conn()).unwrap().len());
         let blocks = std::fs::read_to_string(dir.path().join("plan_blocks.csv")).unwrap();
         assert!(blocks.starts_with(
-            "id,created_at,updated_at,deleted_at,revision_id,key,kind,title,start_min,end_min,recurring_id\n"
+            "id,created_at,updated_at,deleted_at,revision_id,key,kind,title,start_min,end_min,recurring_id,event_id\n"
         ));
         assert!(blocks.contains("\"Write, \"\"quoted\"\"\nline\""));
         let sessions = std::fs::read_to_string(dir.path().join("sessions.csv")).unwrap();

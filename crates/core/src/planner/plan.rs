@@ -37,6 +37,11 @@ pub struct Draft {
     #[ts(optional)]
     #[serde(default)]
     pub recurring_id: Option<String>,
+    /// The imported timetable event this block was copied from, if any (D29). Kept by the
+    /// backend like `recurring_id`.
+    #[ts(optional)]
+    #[serde(default)]
+    pub event_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,6 +172,7 @@ mod tests {
             start_min: start,
             end_min: end,
             recurring_id: None,
+            event_id: None,
         }
     }
 

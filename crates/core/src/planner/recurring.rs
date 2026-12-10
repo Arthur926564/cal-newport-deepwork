@@ -96,6 +96,7 @@ impl Recurring {
             start_min: self.start_min,
             end_min: self.end_min,
             recurring_id: Some(self.id.clone()),
+            event_id: None,
         }
     }
 
@@ -174,11 +175,11 @@ pub fn list(db: &Db) -> Result<Vec<Recurring>> {
     rules(db.conn(), "1 ORDER BY start_min, created_at")
 }
 
-/// Plan an unplanned day (today or later) from the rules, in one step. Commitments may
-/// overlap anything; when two other rules collide, the older one wins. Does nothing when no
-/// rule applies.
+/// Plan an unplanned day (today or later) from the imported timetable and the rules, in one
+/// step. Commitments may overlap anything; when two other rules collide, the older one wins.
+/// Does nothing when no event or rule applies.
 pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<()> {
-    let mut drafts: Vec<Draft> = Vec::new();
+    let mut drafts: Vec<Draft> = super::events::drafts_on(conn, day, c.window)?;
     let mut applying: Vec<Recurring> = rules(conn, "1 ORDER BY created_at, id")?
         .into_iter()
         .filter(|r| r.applies(day))
@@ -211,7 +212,7 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
 
 /// The earliest minute a rule may still change on `day`: nothing before now today, nothing
 /// before a re-plan point. `None` for past days.
-fn earliest(day: NaiveDate, c: &Clock, replan_from: Option<i64>) -> Option<i64> {
+pub(super) fn earliest(day: NaiveDate, c: &Clock, replan_from: Option<i64>) -> Option<i64> {
     if day < c.today {
         return None;
     }
@@ -337,6 +338,11 @@ pub fn create<Tz: TimeZone>(
         let mut block = source_block(conn, date, block_id)?;
         if block.recurring_id.is_some() {
             return Err(Error::conflict("This block already repeats."));
+        }
+        if block.event_id.is_some() {
+            return Err(Error::conflict(
+                "This block comes from your imported timetable, which already repeats it.",
+            ));
         }
         let mut row = RecurringRow {
             meta: Meta::new(now),
