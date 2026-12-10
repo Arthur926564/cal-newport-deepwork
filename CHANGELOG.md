@@ -3,6 +3,13 @@
 All notable changes to Cloister. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
+## Unreleased
+
+- **Import your timetable** from an .ics file (Settings → Timetable): lectures become
+  commitments in your plan, a year ahead at most. Update it from a newer file, or remove it,
+  from today on; blocks you changed stay as you left them.
+- Commitments may now overlap other blocks; overlapping blocks are drawn side by side.
+
 ## 0.1.0
 
 The first public release. Cloister is a planner and focus app for Linux, inspired by the

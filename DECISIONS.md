@@ -326,6 +326,22 @@ So you can use the installed app while it is being developed:
   headings, tables and code blocks kept). The actions moved to their Node 24 majors
   (checkout v7, setup-node v7, upload-artifact v7, action-gh-release v3).
 
+## D29 — Importing a timetable from an .ics file (2026-12-10)
+
+- **Overlap:** commitments may overlap anything; deep, shallow, admin and break blocks still
+  can't overlap each other. Overlapping blocks share the width; commitment time is counted
+  once. A block stops only at blocks it can't overlap when moved or resized.
+- **Storage:** one `calendar_events` row per occurrence, local wall time "YYYY-MM-DDTHH:MM";
+  the plan day is computed when a day is filled, with the day-start hour of that moment.
+  Copies carry `plan_blocks.event_id`; a re-plan keeps it; they can't become weekly rules.
+- **Reading:** `icalendar` parses, `rrule` expands RRULE only; EXDATE, RDATE, overrides,
+  cancellations and UNTIL (inclusive) are applied by us. Unknown zones (Windows names) are
+  read as local time with a warning. A year ahead at most; 5,000 occurrences at most.
+- **Updates** match occurrences one to one: (UID, occurrence), then (UID, plan day), then
+  (title, plan day); ambiguous matches don't pair. Planned days change from today on, like
+  weekly rules: never the past, started blocks, re-planned time, or copies you changed or
+  deleted. Preview and import use the same diff. No network: you import a file.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run
