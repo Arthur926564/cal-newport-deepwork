@@ -8,6 +8,8 @@ import {
   nextGap,
   parseClock,
   resizeBlock,
+  blockers,
+  layout,
   totals,
 } from "./timeline";
 
@@ -75,5 +77,54 @@ describe("editing rules", () => {
       admin: 0,
       commitment: 0,
     });
+  });
+});
+
+describe("commitments may overlap (D29)", () => {
+  const ref = (b: Draft) => `${b.startMin}-${b.endMin}-${b.kind}`;
+
+  it("only blocks that aren't commitments stop other blocks", () => {
+    const lecture = blk(600, 700, "commitment");
+    const mail = blk(720, 750, "admin");
+    expect(blockers([lecture, mail], blk(0, 1))).toEqual([mail]);
+    expect(blockers([lecture, mail], lecture)).toEqual([]);
+    // A deep block moves through a lecture, and stops at Mail.
+    expect(moveBlock(blk(540, 600), 120, blockers([lecture, mail], blk(0, 1)), B)).toMatchObject({
+      startMin: 660,
+      endMin: 720,
+    });
+    // A lecture moves anywhere.
+    expect(moveBlock(lecture, 60, [], B)).toMatchObject({ startMin: 660, endMin: 760 });
+  });
+
+  it("lays overlapping blocks side by side, others full width", () => {
+    const deep = blk(540, 660);
+    const lecture = blk(600, 720, "commitment");
+    const lab = blk(690, 780, "commitment");
+    const alone = blk(840, 900);
+    const cols = layout([alone, lab, deep, lecture], ref);
+    expect(cols.get(ref(deep))).toEqual({ col: 0, cols: 2 });
+    expect(cols.get(ref(lecture))).toEqual({ col: 1, cols: 2 });
+    // Lab starts after deep ends: it reuses the first column.
+    expect(cols.get(ref(lab))).toEqual({ col: 0, cols: 2 });
+    expect(cols.get(ref(alone))).toEqual({ col: 0, cols: 1 });
+    // Touching isn't overlapping.
+    const touching = layout([blk(540, 600), blk(600, 660, "commitment")], ref);
+    expect([...touching.values()]).toEqual([
+      { col: 0, cols: 1 },
+      { col: 0, cols: 1 },
+    ]);
+  });
+
+  it("counts overlapping commitments once", () => {
+    const t = totals([
+      blk(540, 660, "commitment"),
+      blk(600, 720, "commitment"),
+      blk(630, 650, "commitment"),
+      blk(800, 860, "commitment"),
+      blk(600, 700),
+    ]);
+    expect(t.commitment).toBe(180 + 60);
+    expect(t.deep).toBe(100);
   });
 });

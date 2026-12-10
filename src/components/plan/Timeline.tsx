@@ -4,9 +4,11 @@ import type { DayPlan } from "../../bindings/DayPlan";
 import type { Draft } from "../../bindings/Draft";
 import {
   PX_PER_MIN,
+  blockers,
   clockLabel,
   drawBlock,
   duration,
+  layout,
   moveBlock,
   resizeBlock,
   snap,
@@ -65,7 +67,12 @@ export function Timeline({
       Math.max(bounds.start, snap(bounds.start + (clientY - top) / PX_PER_MIN)),
     );
   };
-  const othersThan = (ref: string) => drafts.filter((d) => blockRef(d) !== ref);
+  // The blocks a moved or resized block stops at: commitments may overlap anything (D29).
+  const othersThan = (ref: string, block: Draft) =>
+    blockers(
+      drafts.filter((d) => blockRef(d) !== ref),
+      block,
+    );
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -90,11 +97,13 @@ export function Timeline({
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag) return;
     const at = minAt(e.clientY);
-    if (drag.mode === "create") setPreview(drawBlock(drag.anchor, at, drafts, bounds));
+    // A drawn block is deep: it stops at other blocks, not at commitments.
+    if (drag.mode === "create")
+      setPreview(drawBlock(drag.anchor, at, blockers(drafts, { kind: "deep" }), bounds));
     if (drag.mode === "move")
-      setPreview(moveBlock(drag.block, at - drag.origin, othersThan(drag.ref), bounds));
+      setPreview(moveBlock(drag.block, at - drag.origin, othersThan(drag.ref, drag.block), bounds));
     if (drag.mode === "resize")
-      setPreview(resizeBlock(drag.block, at, othersThan(drag.ref), bounds));
+      setPreview(resizeBlock(drag.block, at, othersThan(drag.ref, drag.block), bounds));
   };
 
   const onPointerUp = () => {
@@ -116,6 +125,8 @@ export function Timeline({
   const shown = drafts
     .filter((d) => !(drag && drag.mode !== "create" && blockRef(d) === drag.ref && preview))
     .concat(preview && drag?.mode !== "create" ? [preview] : []);
+  // Overlapping blocks (a commitment and what it overlaps) share the width side by side.
+  const columns = layout(shown, blockRef);
 
   return (
     <div className="grid grid-cols-[3.5rem_1fr] select-none">
@@ -164,6 +175,7 @@ export function Timeline({
           const isSelected = ref === selected;
           const h = duration(d) * PX_PER_MIN;
           const sessions = info?.sessions ?? [];
+          const { col, cols } = columns.get(ref) ?? { col: 0, cols: 1 };
           const logged = sessions.reduce((sum, s) => sum + (s.loggedMinutes ?? 0), 0);
           return (
             <div
@@ -172,8 +184,14 @@ export function Timeline({
               data-kind={d.kind}
               data-recurring={d.recurringId ? "" : undefined}
               aria-selected={isSelected}
-              className={`absolute right-2 left-2 overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
-              style={{ top: y(d.startMin) + 1, height: h - 2 }}
+              className={`absolute overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
+              style={{
+                top: y(d.startMin) + 1,
+                height: h - 2,
+                // Inset 0.5rem each side, as one column; columns 4px apart.
+                left: `calc(0.5rem + (100% - 1rem) * ${col / cols})`,
+                width: `calc((100% - 1rem) / ${cols} - ${cols > 1 ? 4 : 0}px)`,
+              }}
             >
               <div
                 className={`flex gap-x-2 ${h < 50 ? "items-center py-1 text-sm" : "flex-col py-1.5"}`}

@@ -40,6 +40,51 @@ export function parseClock(text: string, bounds: Bounds): number | undefined {
 
 export const duration = (b: Draft) => b.endMin - b.startMin;
 
+/**
+ * The blocks `block` may not overlap: none for a commitment (lectures may overlap anything),
+ * otherwise the other blocks that aren't commitments (D29).
+ */
+export function blockers(others: Draft[], block: Pick<Draft, "kind">): Draft[] {
+  return block.kind === "commitment" ? [] : others.filter((o) => o.kind !== "commitment");
+}
+
+export interface Column {
+  col: number;
+  cols: number;
+}
+
+/**
+ * Side-by-side columns for overlapping blocks: each group of blocks that overlap (directly or
+ * through each other) shares the width; a block that overlaps nothing gets all of it.
+ */
+export function layout<T extends { startMin: number; endMin: number }>(
+  blocks: T[],
+  ref: (b: T) => string,
+): Map<string, Column> {
+  const sorted = [...blocks].sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+  const out = new Map<string, Column>();
+  let group: { ref: string; col: number }[] = [];
+  let colEnds: number[] = [];
+  let groupEnd = -Infinity;
+  const flush = () => {
+    for (const g of group) out.set(g.ref, { col: g.col, cols: colEnds.length });
+    group = [];
+    colEnds = [];
+  };
+  for (const b of sorted) {
+    if (b.startMin >= groupEnd) flush();
+    let col = colEnds.findIndex((end) => end <= b.startMin);
+    if (col === -1) {
+      col = colEnds.length;
+      colEnds.push(b.endMin);
+    } else colEnds[col] = b.endMin;
+    group.push({ ref: ref(b), col });
+    groupEnd = Math.max(groupEnd, b.endMin);
+  }
+  flush();
+  return out;
+}
+
 /** The free interval around `at` given the other blocks. */
 function room(others: Draft[], at: number, bounds: Bounds): Bounds {
   let start = bounds.start;
@@ -107,7 +152,7 @@ export function cycleKind(kind: BlockKind): BlockKind {
   return KINDS[(KINDS.indexOf(kind) + 1) % KINDS.length] ?? "deep";
 }
 
-/** Minutes of each kind, for the day's summary. */
+/** Minutes of each kind, for the day's summary. Commitments may overlap: counted once. */
 export function totals(blocks: Draft[]): Record<BlockKind, number> {
   const out: Record<BlockKind, number> = {
     deep: 0,
@@ -116,6 +161,14 @@ export function totals(blocks: Draft[]): Record<BlockKind, number> {
     admin: 0,
     commitment: 0,
   };
-  for (const b of blocks) out[b.kind] += duration(b);
+  for (const b of blocks) if (b.kind !== "commitment") out[b.kind] += duration(b);
+  let end = -Infinity;
+  const commitments = blocks
+    .filter((b) => b.kind === "commitment")
+    .sort((a, b) => a.startMin - b.startMin);
+  for (const b of commitments) {
+    out.commitment += Math.max(0, b.endMin - Math.max(b.startMin, end));
+    end = Math.max(end, b.endMin);
+  }
   return out;
 }

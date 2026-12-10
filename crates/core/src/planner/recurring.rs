@@ -174,9 +174,9 @@ pub fn list(db: &Db) -> Result<Vec<Recurring>> {
     rules(db.conn(), "1 ORDER BY start_min, created_at")
 }
 
-/// Plan an unplanned day (today or later) from the rules, in one step. When two rules
-/// collide, commitments win (a lecture can't move), then the older rule. Does nothing when
-/// no rule applies.
+/// Plan an unplanned day (today or later) from the rules, in one step. Commitments may
+/// overlap anything; when two other rules collide, the older one wins. Does nothing when no
+/// rule applies.
 pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<()> {
     let mut drafts: Vec<Draft> = Vec::new();
     let mut applying: Vec<Recurring> = rules(conn, "1 ORDER BY created_at, id")?

@@ -7,7 +7,15 @@ import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { isTyping } from "../lib/nav";
 import { parseDate } from "../lib/scoreboard";
-import { STEP, clockLabel, cycleKind, moveBlock, nextGap, resizeBlock } from "../lib/timeline";
+import {
+  STEP,
+  blockers,
+  clockLabel,
+  cycleKind,
+  moveBlock,
+  nextGap,
+  resizeBlock,
+} from "../lib/timeline";
 import { blockRef, usePlan } from "../lib/usePlan";
 import { addDays } from "../lib/recurring";
 import { useChanged } from "../lib/useChanged";
@@ -124,8 +132,8 @@ export function PlanView({
         const delta = k === "ArrowDown" ? STEP : -STEP;
         replace(
           e.shiftKey
-            ? moveBlock(sel, delta, others(), bounds)
-            : resizeBlock(sel, sel.endMin + delta, others(), bounds),
+            ? moveBlock(sel, delta, blockers(others(), sel), bounds)
+            : resizeBlock(sel, sel.endMin + delta, blockers(others(), sel), bounds),
         );
       } else if (k === "j" || k === "ArrowDown") {
         const next = sorted[Math.min(sorted.length - 1, index + 1)];

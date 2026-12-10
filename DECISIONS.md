@@ -282,7 +282,8 @@ So you can use the installed app while it is being developed:
   stops it after today.
 - **Collisions:** a rule's block is never squeezed in. On already-planned days it is skipped
   and the days are reported ("Not added on Tue 15 Dec"). When two rules collide on a new
-  day, commitments win, then the older rule.
+  day, commitments win, then the older rule. (Since D29 commitments may overlap anything,
+  so only rules of the other kinds can collide.)
 - Migration 0007 rebuilds `plan_blocks` (SQLite can't change a `CHECK`) to allow the new
   kind; a test proves existing blocks, soft-deleted ones included, come through.
 

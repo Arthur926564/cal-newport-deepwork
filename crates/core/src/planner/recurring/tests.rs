@@ -124,16 +124,28 @@ fn days_already_planned_get_the_block_where_it_fits() {
     let mail = d(BlockKind::Admin, "Mail", 600, 630);
     save(&mut db, TUE3, vec![mail], NOW, &Utc).unwrap();
 
+    // TA is a commitment: it may overlap Thesis (you choose which one you attend).
     let change = ta_rule(&mut db, None);
-    assert_eq!(change.skipped, vec![TUE2.to_owned()], "overlaps Thesis");
+    assert!(change.skipped.is_empty());
     assert_eq!(
         summary(&db, TUE2, NOW),
-        vec![("Thesis".into(), 840, 900, false)]
+        vec![("Thesis".into(), 840, 900, false), ta_line(855, 960)]
     );
     assert_eq!(
         summary(&db, TUE3, NOW),
         vec![("Mail".into(), 600, 630, false), ta_line(855, 960)]
     );
+
+    // Other kinds still can't overlap each other: a deep rule skips a day where it would.
+    let wed = "2026-12-09";
+    let next_wed = "2026-12-16";
+    let rhythm = d(BlockKind::Deep, "Rhythm", 600, 660);
+    save(&mut db, wed, vec![rhythm], NOW, &Utc).unwrap();
+    let mail = d(BlockKind::Admin, "Mail", 630, 700);
+    save(&mut db, next_wed, vec![mail], NOW, &Utc).unwrap();
+    let block = plan(&db, wed, NOW).blocks[0].id.clone();
+    let change = create(&mut db, wed, &block, weekly(&[3], None), NOW, &Utc).unwrap();
+    assert_eq!(change.skipped, vec![next_wed.to_owned()], "overlaps Mail");
 }
 
 #[test]
@@ -315,7 +327,7 @@ fn today_only_changes_what_has_not_started() {
 }
 
 #[test]
-fn when_rules_collide_the_commitment_wins() {
+fn a_commitment_and_a_deep_rule_on_the_same_hours_both_land() {
     let mut db = Db::open_in_memory().unwrap();
     ta_rule(&mut db, None);
     plan(&db, TUE2, NOW);
@@ -324,12 +336,13 @@ fn when_rules_collide_the_commitment_wins() {
     save(&mut db, wed, vec![rhythm], NOW, &Utc).unwrap();
     let block = plan(&db, wed, NOW).blocks[0].id.clone();
     let change = create(&mut db, wed, &block, weekly(&[2, 3], None), NOW, &Utc).unwrap();
-    // The planned Tuesday already has TA where Rhythm would go.
-    assert_eq!(change.skipped, vec![TUE2.to_owned()]);
-    // A new Tuesday: Rhythm starts earlier and is newer, but TA is a commitment.
-    let titles: Vec<String> = summary(&db, TUE3, NOW).into_iter().map(|b| b.0).collect();
-    assert_eq!(titles, vec!["TA CS-200"]);
-    assert_eq!(summary(&db, "2026-12-16", NOW)[0].0, "Rhythm");
+    // The planned Tuesday has TA where Rhythm goes: a commitment may overlap it.
+    assert!(change.skipped.is_empty());
+    let titles = |day| -> Vec<String> { summary(&db, day, NOW).into_iter().map(|b| b.0).collect() };
+    assert_eq!(titles(TUE2), vec!["Rhythm", "TA CS-200"]);
+    // A new Tuesday, filled from both rules.
+    assert_eq!(titles(TUE3), vec!["Rhythm", "TA CS-200"]);
+    assert_eq!(titles("2026-12-16"), vec!["Rhythm"]);
 }
 
 #[test]
