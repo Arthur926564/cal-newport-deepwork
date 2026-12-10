@@ -325,6 +325,27 @@ So you can use the installed app while it is being developed:
   headings, tables and code blocks kept). The actions moved to their Node 24 majors
   (checkout v7, setup-node v7, upload-artifact v7, action-gh-release v3).
 
+## D28 — Turning the site-blocking helper on from the app (2026-12-10)
+
+- **States:** the helper not answering is `Off` when its unit file is installed (in any of
+  systemd's unit folders) and `NotInstalled` otherwise. `PermissionDenied` on the socket is
+  `OtherUser`: the helper serves one account per machine (one socket, one hosts section), and
+  a second account turning it on would take it from the first, so the button is hidden then.
+- **The button** runs `systemctl --no-reload enable --now cloister-blockd@<uid>.service`
+  (argument list, uid from `getuid`, stdin closed so a terminal never becomes the prompt, no
+  `--no-ask-password`). polkit asks through the desktop's dialog, once per action (enable,
+  start), so one or two prompts; `--no-reload` spares a third (the packages already
+  reloaded). Without a polkit agent (bare Hyprland or Sway) it fails at once: the page then
+  shows the reason and the command with a Copy button. Not pkexec: its prompt reads "run
+  systemctl as the super user". Not a shipped polkit rule: it would widen what any process
+  running as the user can do.
+- **Only the installed app may:** refused in dev builds and whenever `CLOISTER_BLOCKER` or
+  `CLOISTER_BLOCKD_SOCKET` is set, and `Off` is only reported there (or with the test-only
+  `CLOISTER_BLOCKD_UNIT_DIR`), so tests never show a working button. The real click is
+  checked by hand after `make package`.
+- **No Turn off button:** the helper does nothing unless the app renews a lease, turning it
+  off needs the password again, and removing the package turns it off.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

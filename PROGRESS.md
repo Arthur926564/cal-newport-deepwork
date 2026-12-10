@@ -61,6 +61,10 @@ prettier. The 17 end-to-end tests drive the real app headlessly. You run the ins
 - **Release housekeeping**: the workflow's actions are on their Node 24 versions, and
   `scripts/release-notes.sh` joins the CHANGELOG's wrapped lines, so release notes no longer
   need unwrapping by hand before publishing.
+- **Turn on site blocking** (D28): when the helper is installed but off, the Blocking page
+  offers a button that runs `systemctl enable --now` for your user; the system asks for the
+  password. Falls back to the command when there is no password dialog. Tested with unit
+  and e2e tests; the real click needs one manual check after `make package`.
 
 ## You need to do
 

@@ -3,7 +3,7 @@
 use cloister_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
 use cloister_core::settings::{self, Settings};
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::state::{now_ms, tz, AppState};
 use crate::{events, hotkeys, tray};
@@ -401,6 +401,32 @@ pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enfor
     Ok(state.blocker().status())
 }
 
+/// Turn the site-blocking helper on for this user. The system asks for the password, so
+/// this waits on a background thread; the Blocking view's poll shows the helper connect.
+#[tauri::command]
+pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
+    {
+        let state = app.state::<AppState>();
+        if state.dev || !state.blocker().can_enable_helper() {
+            return Err(CommandError {
+                kind: "conflict",
+                message: "Only the installed app turns the system's helper on.".into(),
+            });
+        }
+    }
+    let uid = unsafe { libc::getuid() };
+    tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid))
+        .await
+        .map_err(|e| CommandError {
+            kind: "internal",
+            message: e.to_string(),
+        })?
+        .map_err(|message| CommandError {
+            kind: "failed",
+            message,
+        })
+}
+
 #[tauri::command]
 pub fn blocklist_list(state: State<'_, AppState>) -> CommandResult<Vec<BlockEntry>> {
     Ok(blocking::list(&state.db())?)
@@ -442,7 +468,6 @@ pub fn blocklist_remove(
 }
 
 use cloister_core::transfer;
-use tauri::Manager;
 
 fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()

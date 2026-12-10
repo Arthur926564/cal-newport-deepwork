@@ -93,7 +93,12 @@ pub fn remove(db: &mut Db, id: &str, now: i64) -> Result<()> {
 #[ts(export)]
 pub enum Helper {
     Connected,
+    /// No helper on this machine (AppImage, built from source).
     NotInstalled,
+    /// The helper's systemd unit is installed but not running: one click can turn it on.
+    Off,
+    /// The helper runs for another account on this machine (it serves one user).
+    OtherUser,
     /// Tests and development: actions are only logged.
     DryRun,
     Error,

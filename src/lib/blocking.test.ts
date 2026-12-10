@@ -43,5 +43,7 @@ describe("blocking sentences", () => {
   it("explains the helper", () => {
     expect(helperSentence({ ...e({}), helper: "notInstalled" })).toContain("needs sudo");
     expect(helperSentence({ ...e({}), helper: "error", error: "refused" })).toContain("refused");
+    expect(helperSentence({ ...e({}), helper: "off" })).toContain("installed but off");
+    expect(helperSentence({ ...e({}), helper: "otherUser" })).toContain("another account");
   });
 });

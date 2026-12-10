@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BlockEntry } from "../bindings/BlockEntry";
 import type { EntryKind } from "../bindings/EntryKind";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
@@ -39,6 +39,7 @@ export function BlockingView() {
             {helperSentence(e)}
           </p>
           {e.helper === "notInstalled" && <InstallHelp />}
+          {e.helper === "off" && <TurnOnHelper />}
           {e.stopped.length > 0 && (
             <p className="text-muted mt-2 text-sm">
               {e.helper === "dryRun" ? "Would have closed" : "Recently closed"}:{" "}
@@ -81,12 +82,117 @@ export function BlockingView() {
   );
 }
 
+const ENABLE_COMMAND = "sudo systemctl enable --now cloister-blockd@$(id -u).service";
+
+type TurnOn =
+  | { phase: "idle" }
+  | { phase: "waiting" }
+  | { phase: "starting" }
+  | { phase: "failed"; reason: string };
+
+/** The helper is installed but off: one click, and the system asks for the password. */
+function TurnOnHelper() {
+  const [state, setState] = useState<TurnOn>({ phase: "idle" });
+  // This view unmounts once the helper connects (the status poll sees it); still here 10 s
+  // after systemctl succeeded means the helper was turned on but isn't answering.
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function turnOn() {
+    setState({ phase: "waiting" });
+    try {
+      await api.helperEnable();
+      setState({ phase: "starting" });
+      timer.current = window.setTimeout(
+        () =>
+          setState({ phase: "failed", reason: "The helper was turned on but isn't answering." }),
+        10_000,
+      );
+    } catch (err) {
+      setState({ phase: "failed", reason: errorMessage(err) });
+    }
+  }
+
+  return (
+    <div className="mt-4 max-w-xl" data-testid="turn-on-helper">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={state.phase === "waiting" || state.phase === "starting"}
+          onClick={() => void turnOn()}
+        >
+          Turn on site blocking
+        </button>
+        {state.phase === "waiting" && (
+          <span role="status" className="text-muted text-sm">
+            Waiting for your password…
+          </span>
+        )}
+        {state.phase === "starting" && (
+          <span role="status" className="text-muted text-sm">
+            Starting the helper…
+          </span>
+        )}
+      </div>
+      <p className="text-muted mt-2 text-sm">
+        Your system will ask for your password. Cloister then blocks only the sites on your list,
+        only when it should, and the block lifts by itself if Cloister stops.
+      </p>
+      {state.phase === "failed" && (
+        <div className="mt-3" role="alert">
+          <p className="text-alert text-sm">{state.reason}</p>
+          <p className="text-muted mt-1 text-sm">You can turn it on from a terminal instead:</p>
+          <CommandBox />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The command, selectable, with a Copy button (selects it if the clipboard is refused). */
+function CommandBox() {
+  const pre = useRef<HTMLPreElement>(null);
+  const [note, setNote] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(ENABLE_COMMAND);
+      setNote("Copied.");
+    } catch {
+      const range = document.createRange();
+      if (pre.current) range.selectNodeContents(pre.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      setNote("Selected: press Ctrl+C.");
+    }
+  }
+  return (
+    <div className="mt-2 flex items-start gap-2">
+      <pre
+        ref={pre}
+        className="bg-sheet border-rule flex-1 overflow-x-auto rounded-md border p-3 text-xs select-all"
+      >
+        {ENABLE_COMMAND}
+      </pre>
+      <button type="button" className="btn px-2.5 py-1 text-sm" onClick={() => void copy()}>
+        Copy
+      </button>
+      {note && (
+        <span role="status" className="text-muted self-center text-sm">
+          {note}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function InstallHelp() {
   return (
     <details className="mt-3">
       <summary className="text-muted cursor-pointer text-sm">How to install the helper</summary>
       <pre className="bg-sheet border-rule mt-2 overflow-x-auto rounded-md border p-3 text-xs select-text">
-        {`sudo systemctl enable --now cloister-blockd@$(id -u).service`}
+        {ENABLE_COMMAND}
       </pre>
       <p className="text-muted mt-2 text-sm">
         The Arch, .deb and .rpm packages include the helper: this one command turns it on. It only

@@ -34,6 +34,10 @@ export function helperSentence(e: Enforcement): string {
       return "Dry run: blocking actions are logged, nothing is changed.";
     case "notInstalled":
       return "Sites can't be blocked until the helper is installed (once, needs sudo). Apps are blocked either way.";
+    case "off":
+      return "Site blocking is installed but off. Apps are blocked either way.";
+    case "otherUser":
+      return "Site blocking is in use by another account on this computer. Apps are blocked either way.";
     case "error":
       return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
   }

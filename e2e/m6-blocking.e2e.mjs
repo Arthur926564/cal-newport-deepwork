@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
@@ -98,6 +98,45 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
     await app.waitForText("Blocking 2 sites and 1 app until 12:30, your next internet window.");
     await waitFor(() => readLog(log).at(-1)?.op !== "clear", "scheduled block applied");
     await app.screenshot("m6-blocking-schedule");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("tests never offer to turn on the system's helper, even where its unit is installed", async () => {
+  // A test socket nobody listens on: the helper looks off, but only the installed app,
+  // talking to the system's helper, may offer the button (and run systemctl).
+  const env = { CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock") };
+  const app = await launch({ env });
+  try {
+    await app.goTo("blocking");
+    await app.waitForText("until the helper is installed", "[data-testid=helper]");
+    const button = await app.execute(
+      "return document.querySelector('[data-testid=turn-on-helper]') !== null",
+    );
+    assert.equal(button, false, "no Turn on button in tests");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("installed but off: the button is offered, and a test build is refused with the command", async () => {
+  const units = join(tmp, "units");
+  mkdirSync(units, { recursive: true });
+  writeFileSync(join(units, "cloister-blockd@.service"), "[Unit]\n");
+  const env = {
+    CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock"),
+    CLOISTER_BLOCKD_UNIT_DIR: units,
+  };
+  const app = await launch({ env });
+  try {
+    await app.goTo("blocking");
+    await app.waitForText("installed but off", "[data-testid=helper]");
+    await app.clickButton("Turn on site blocking");
+    // Never runs systemctl here: only the installed app talking to the real helper may.
+    await app.waitForText("Only the installed app", "[data-testid=turn-on-helper]");
+    await app.waitForText("sudo systemctl enable --now", "[data-testid=turn-on-helper] pre");
+    await app.screenshot("m6-turn-on-refused");
   } finally {
     await app.quit();
   }

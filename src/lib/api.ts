@@ -104,6 +104,8 @@ export const api = {
   saveReview: (input: ReviewInput, complete: boolean) =>
     invoke<WeeklyReview>("review_save", { input, complete }),
   blockingStatus: () => invoke<Enforcement | null>("blocking_status"),
+  /** Turn the site-blocking helper on; the system asks for the password. */
+  helperEnable: () => invoke<void>("helper_enable"),
   blocklist: () => invoke<BlockEntry[]>("blocklist_list"),
   addBlockEntry: (kind: EntryKind, value: string) =>
     invoke<BlockEntry>("blocklist_add", { kind, value }),
