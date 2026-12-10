@@ -320,10 +320,15 @@ So you can use the installed app while it is being developed:
   the helper as a tarball with instructions.
 - **Not yet:** AppImage auto-update (needs signing keys), the AUR package, Flatpak (its
   sandbox can't run the helper or stop other apps).
+- **Release notes (2026-12-10):** GitHub shows every line break, so
+  `scripts/release-notes.sh` prints the version's section with wrapped lines joined (lists,
+  headings, tables and code blocks kept). The actions moved to their Node 24 majors
+  (checkout v7, setup-node v7, upload-artifact v7, action-gh-release v3).
 
 ## Open questions for me
 
-- **Q1.** Please run `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
+- **Q1 (settled: installed with the package).** Please run
+  `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
 - **Q2.** When a session is interrupted (crash/sleep), I pause it and let you resume or end it.
   Alternative: end it automatically at the last heartbeat. Tell me if you prefer that.
 - **Q3.** Default session length is 90 min, and presets are 25/50/90/120. Change it in Settings.
@@ -344,10 +349,11 @@ So you can use the installed app while it is being developed:
   rules). Say if a pause should lift it.
 - **Q12.** Blocked apps are closed (SIGTERM), not hidden. Hiding via `hyprctl` is possible
   but Hyprland-only, and hidden apps still notify.
-- **Q13.** Install the helper when you're ready (needs sudo, see packaging/README-blockd.md).
-  I didn't install it: it needs root and modifies /etc/hosts.
-- **Q14.** The package licence is set to "unspecified": pick one (MIT, GPL…) if you
-  publish it.
+- **Q13 (settled: the helper runs on your machine).** Install the helper when you're ready
+  (needs sudo, see packaging/README-blockd.md). I didn't install it: it needs root and
+  modifies /etc/hosts.
+- **Q14 (settled: GPL-3.0-or-later, D26).** The package licence is set to "unspecified":
+  pick one (MIT, GPL…) if you publish it.
 - **Q15.** Should the mini window (and sessions) follow the light theme instead of always
   going deep water? I kept deep water as the session signature (D23); it is a CSS change.
 - **Q16.** Repeats are weekly on chosen weekdays, for N weeks or with no end (D25). Every

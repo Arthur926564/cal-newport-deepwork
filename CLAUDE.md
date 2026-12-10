@@ -46,8 +46,9 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 ## Releases
 
 Bump the version in `Cargo.toml` and `package.json`, add a `## x.y.z` section to
-`CHANGELOG.md`, commit, and let the user tag `vx.y.z` and push: `.github/workflows/release.yml`
-then builds the packages into a draft GitHub Release (the user publishes it).
+`CHANGELOG.md` (`scripts/release-notes.sh x.y.z` previews the release notes), commit, and
+let the user tag `vx.y.z` and push: `.github/workflows/release.yml` then builds the
+packages into a draft GitHub Release (the user publishes it).
 
 ## Environment variables (tests and development only)
 
@@ -74,4 +75,4 @@ the database file `deepwork.db`. Changing them needs a data migration (planned, 
 - Never run the app outside `e2e/run.sh` with a non-empty app blocklist: real mode sends
   SIGTERM to matching processes.
 - Never run the app against the real data directory in tests: set `CLOISTER_DATA_DIR`.
-- Never push to a remote. Work on `feat/deep-work`.
+- Never push to a remote. Work on a new branch off `main`; the user merges.

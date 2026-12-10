@@ -16,7 +16,7 @@ jobs:
     # The oldest supported Ubuntu: packages built here also run on newer distributions.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: System libraries
         run: |
@@ -27,7 +27,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -71,18 +71,18 @@ jobs:
           tar -czf "dist-release/cloister-blockd_${v}_x86_64.tar.gz" "cloister-blockd_${v}_x86_64"
           cd dist-release && sha256sum -- * > SHA256SUMS && ls -l
 
+      # GitHub shows every line break in release notes: the script joins wrapped lines.
       - name: Release notes
         run: |
-          awk -v v="## ${{ steps.version.outputs.version }}" \
-            'index($0, v) == 1 {on = 1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          scripts/release-notes.sh ${{ steps.version.outputs.version }} > notes.md
           cat notes.md
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cloister-${{ steps.version.outputs.version }}-linux
           path: dist-release/
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
           draft: true
