@@ -50,10 +50,13 @@ function shiftDate(iso: string, days: number) {
 export function PlanView({
   hasOpenSession,
   onSessionStarted,
+  onOpenTimetable,
   initialDate,
 }: {
   hasOpenSession: boolean;
   onSessionStarted: () => void;
+  /** Opens Settings at the timetable import. */
+  onOpenTimetable: () => void;
   initialDate?: string;
 }) {
   const [date, setDate] = useState<string | undefined>(initialDate);
@@ -270,6 +273,7 @@ export function PlanView({
             drafts={drafts}
             rules={rules.data ?? []}
             onStopRule={(r) => void run(api.recurringStop(r.id, addDays(plan.today, 1)))}
+            onOpenTimetable={onOpenTimetable}
           />
         )}
       </aside>

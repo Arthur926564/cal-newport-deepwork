@@ -16,6 +16,7 @@ export const toDraft = (b: PlanBlock): Draft => ({
   startMin: b.startMin,
   endMin: b.endMin,
   recurringId: b.recurringId ?? undefined,
+  eventId: b.eventId ?? undefined,
 });
 
 /**

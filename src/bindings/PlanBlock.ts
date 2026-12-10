@@ -6,4 +6,8 @@ export type PlanBlock = { id: string, key: string, kind: BlockKind, title: strin
 /**
  * The weekly rule this block was copied from.
  */
-recurringId: string | null, locked: boolean, sessions: Array<BlockSession>, };
+recurringId: string | null, 
+/**
+ * The imported timetable event this block was copied from.
+ */
+eventId: string | null, locked: boolean, sessions: Array<BlockSession>, };

@@ -6,6 +6,15 @@ public when you press Publish. All 7 milestones and the items below are merged t
 prettier. The 17 end-to-end tests drive the real app headlessly. You run the installed
 `cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
 
+## In progress: timetable import (branch feat/timetable-import, D29)
+
+Plan agreed with a planning agent: `docs`-free notes kept in the commits. Done: overlap rule
+(commitments may overlap, drawn side by side), migration 0008, .ics reader, import/update/
+remove with planned-day sync (core tests), shell commands, Settings → Timetable, sidebar link,
+panel text. Left: e2e `e2e/m11-timetable.e2e.mjs` (generate the .ics at runtime, relative to
+today; upload into `input[name=icsFile]`), docs (README, guide: overlap and "too long" lines,
+CHANGELOG, DECISIONS D29), then two agent review cycles (one reviewer, fixes, a second).
+
 ## Done
 
 - **M1 Scaffold**: Tauri 2 + React + TS + Tailwind, SQLite with versioned migrations, one

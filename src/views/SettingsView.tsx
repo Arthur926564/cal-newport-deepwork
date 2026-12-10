@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Settings } from "../bindings/Settings";
 import { DataSection } from "../components/DataSection";
+import { TimetableSection } from "../components/TimetableSection";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
@@ -9,14 +10,29 @@ import { THEMES, useTheme } from "../lib/theme";
 import { useQuery } from "../lib/useQuery";
 import type { Theme } from "../bindings/Theme";
 
-export function SettingsView() {
+export function SettingsView({
+  section,
+  onSectionShown,
+}: {
+  /** The id of a section to scroll to, once. */
+  section?: string;
+  onSectionShown?: () => void;
+} = {}) {
   const settings = useQuery(api.getSettings);
   const info = useQuery(api.appInfo);
+  useEffect(() => {
+    if (!section) return;
+    document.getElementById(section)?.scrollIntoView({ block: "start" });
+    onSectionShown?.();
+  }, [section, onSectionShown]);
   return (
     <Page title="Settings">
       <ErrorNote message={settings.error} />
       <ThemePicker />
       {settings.data && <SettingsForm initial={settings.data} />}
+      <div id="timetable" className="border-rule mt-12 scroll-mt-8 border-t pt-8">
+        <TimetableSection />
+      </div>
       <div className="border-rule mt-12 border-t pt-8">
         <DataSection />
       </div>

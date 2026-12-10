@@ -25,6 +25,8 @@ export function App() {
   const info = useQuery(api.appInfo);
   useTheme();
   const [planDate, setPlanDate] = useState<string>();
+  // A section of Settings to bring into view when a link elsewhere opens it.
+  const [settingsSection, setSettingsSection] = useState<string>();
   // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
   const deep = sessions.open !== null;
 
@@ -120,6 +122,10 @@ export function App() {
               initialDate={planDate}
               hasOpenSession={deep}
               onSessionStarted={() => setView("focus")}
+              onOpenTimetable={() => {
+                setSettingsSection("timetable");
+                setView("settings");
+              }}
             />
           )}
           {view === "scoreboard" && <ScoreboardView />}
@@ -134,7 +140,12 @@ export function App() {
           )}
           {view === "review" && <ReviewView />}
           {view === "blocking" && <BlockingView />}
-          {view === "settings" && <SettingsView />}
+          {view === "settings" && (
+            <SettingsView
+              section={settingsSection}
+              onSectionShown={() => setSettingsSection(undefined)}
+            />
+          )}
         </div>
       </main>
       {help && <KeyboardHelp onClose={() => setHelp(false)} />}

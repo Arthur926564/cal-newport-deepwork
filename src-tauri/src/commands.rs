@@ -1,5 +1,6 @@
 //! IPC surface. Commands translate arguments and call into `cloister-core`; no logic here.
 
+use cloister_core::calendar;
 use cloister_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
 use cloister_core::settings::{self, Settings};
 use serde::Serialize;
@@ -341,6 +342,61 @@ pub fn plan_remove_block(
 }
 
 use cloister_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+
+/// Imported timetables (D29).
+#[tauri::command]
+pub fn calendar_list(state: State<'_, AppState>) -> CommandResult<Vec<calendar::Calendar>> {
+    Ok(calendar::list(&state.db(), now_ms(), &tz())?)
+}
+
+/// What importing a file would do; `calendar_id` previews an update of that calendar.
+#[tauri::command]
+pub fn calendar_preview(
+    state: State<'_, AppState>,
+    content: String,
+    file_name: String,
+    calendar_id: Option<String>,
+) -> CommandResult<calendar::Preview> {
+    Ok(calendar::preview(
+        &state.db(),
+        &content,
+        &file_name,
+        calendar_id.as_deref(),
+        now_ms(),
+        &tz(),
+    )?)
+}
+
+#[tauri::command]
+pub fn calendar_import(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    content: String,
+    file_name: String,
+    calendar_id: Option<String>,
+) -> CommandResult<calendar::ImportResult> {
+    let result = calendar::import(
+        &mut state.db(),
+        &content,
+        &file_name,
+        calendar_id.as_deref(),
+        now_ms(),
+        &tz(),
+    )?;
+    touched(&app, "plan");
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn calendar_remove(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    calendar::remove(&mut state.db(), &id, now_ms(), &tz())?;
+    touched(&app, "plan");
+    Ok(())
+}
 
 #[tauri::command]
 pub fn recurring_list(state: State<'_, AppState>) -> CommandResult<Vec<Recurring>> {

@@ -183,6 +183,7 @@ export function Timeline({
               data-block={ref}
               data-kind={d.kind}
               data-recurring={d.recurringId ? "" : undefined}
+              data-event={d.eventId ? "" : undefined}
               aria-selected={isSelected}
               className={`absolute overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
               style={{
@@ -200,6 +201,15 @@ export function Timeline({
                   {d.recurringId && (
                     <span title="Repeats weekly" aria-label="Repeats weekly" className="mr-1.5">
                       ↻
+                    </span>
+                  )}
+                  {d.eventId && (
+                    <span
+                      title="From your timetable"
+                      aria-label="From your timetable"
+                      className="mr-1.5"
+                    >
+                      ▦
                     </span>
                   )}
                   {d.title || "Untitled"}
