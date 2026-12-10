@@ -1,9 +1,10 @@
 # Progress
 
-**Status (2026-12-05): all 7 milestones done**, each committed on `feat/deep-work`.
-`make check` is green: 120 Rust tests and 21 Vitest tests, plus clippy, eslint, tsc and
-prettier. The 13 end-to-end tests drive the real app headlessly. Nothing was pushed, and
-nothing outside the project was modified (`/etc/hosts` untouched).
+**Status (2026-12-10): v0.1.0 is tagged and its draft GitHub Release is built**; it goes
+public when you press Publish. All 7 milestones and the items below are merged to `main`.
+`make check` is green: 147 Rust tests and 26 Vitest tests, plus clippy, eslint, tsc and
+prettier. The 17 end-to-end tests drive the real app headlessly. You run the installed
+`cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
 
 ## Done
 
@@ -55,25 +56,23 @@ nothing outside the project was modified (`/etc/hosts` untouched).
 
 - **Release job** (D27): pushing a `v*` tag builds .deb, .rpm and AppImage (the first two
   with the site-blocking helper) into a draft GitHub Release. `make bundle` builds the same
-  files locally; all three were built and inspected, not yet run on Debian or Fedora. The
-  workflow itself has only run locally in pieces: its first real run is the first tag.
+  files locally. The .deb installs cleanly on Ubuntu 24.04 and the .rpm on Fedora (both in
+  Podman); the workflow ran by hand (9 min 42 s) and then on the `v0.1.0` tag.
+- **Release housekeeping**: the workflow's actions are on their Node 24 versions, and
+  `scripts/release-notes.sh` joins the CHANGELOG's wrapped lines, so release notes no longer
+  need unwrapping by hand before publishing.
 
-## You need to do (5 minutes)
+## You need to do
 
-1. `sudo pacman -S --needed webkit2gtk-4.1` (until then, `make devroot` provides a local copy
-   for building and testing).
-2. `make package && sudo pacman -U packaging/arch/cloister-0.1.0-1-x86_64.pkg.tar.zst`
-3. To block sites: `sudo systemctl enable --now cloister-blockd@$(id -u).service`
-4. In `~/.config/hypr/hyprland.lua`: the binds and the mini-window rule from the README's
-   "Hyprland" section (Lua syntax for your 0.57, validated with `Hyprland --verify-config`).
-5. Run it on your real session once and tell me what looks off. I only ever ran the GUI
-   headless (Xvfb, X11 backend), never on your Hyprland/Wayland desktop.
+1. Publish the v0.1.0 draft (Releases), then check the README's Install link from a
+   private window: it points at `releases/latest`, which is empty until then.
 
 ## Open questions
 
-Q1 to Q14 under "Open questions for me" in DECISIONS.md. The ones most worth a look: Q2
-(interrupted sessions pause rather than end), Q5 (do abandoned sessions count), Q7 (`S`
-starts a block's session immediately), Q11 (blocking stays on while paused).
+Q2 to Q18 under "Open questions for me" in DECISIONS.md (Q1, Q13 and Q14 are settled). The
+ones most worth a look: Q2 (interrupted sessions pause rather than end), Q5 (do abandoned
+sessions count), Q7 (`S` starts a block's session immediately), Q11 (blocking stays on
+while paused).
 
 ## Known limitations
 
@@ -87,8 +86,8 @@ starts a block's session immediately), Q11 (blocking stays on while paused).
 - Reminders remember what they sent in memory: restarting after your shutdown time can
   repeat the shutdown reminder once.
 - Tauri is held at 2.12 because rustc is 1.91.1 (`rustup update` would allow 2.13; D9).
-- Not verified on this machine: the helper running as root under systemd (its code and
-  hardening are tested unprivileged, the unit itself is not), and the real tray in Waybar.
+- Not verified: the real tray in Waybar, and any desktop other than Hyprland (GNOME and KDE
+  are planned checks in a VM).
 
 ## Next ideas (not started)
 
