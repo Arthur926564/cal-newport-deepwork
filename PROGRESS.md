@@ -2,6 +2,8 @@
 
 **Status (2026-12-10): v0.1.0 is tagged and its draft GitHub Release is built**; it goes
 public when you press Publish. All 7 milestones and the items below are merged to `main`.
+`make check` is green: 147 Rust tests and 26 Vitest tests, plus clippy, eslint, tsc and
+prettier. The 18 end-to-end tests drive the real app headlessly. You run the installed
 `make check` is green: 156 Rust tests and 27 Vitest tests, plus clippy, eslint, tsc and
 prettier. The 19 end-to-end tests drive the real app headlessly. You run the installed
 `cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
@@ -58,6 +60,8 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
   with the site-blocking helper) into a draft GitHub Release. `make bundle` builds the same
   files locally. The .deb installs cleanly on Ubuntu 24.04 and the .rpm on Fedora (both in
   Podman); the workflow ran by hand (9 min 42 s) and then on the `v0.1.0` tag.
+- **Timetable import** (D29): Settings → Timetable imports, updates and removes an .ics
+  timetable; commitments may overlap other blocks, drawn side by side. e2e: m11.
 - **Release housekeeping**: the workflow's actions are on their Node 24 versions, and
   `scripts/release-notes.sh` joins the CHANGELOG's wrapped lines, so release notes no longer
   need unwrapping by hand before publishing.

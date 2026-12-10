@@ -29,7 +29,11 @@ The numbers in brackets are the keys that open each screen.
 
 1. **Morning: plan.** Open Plan (`2`) and lay out the day in blocks. Fixed hours (lectures,
    meetings, TA hours) are _commitments_; set them to repeat weekly once and every day starts
-   from them. Put your deep blocks where your energy is.
+   from them, or import your timetable from an .ics file (Settings → Timetable). A
+   commitment may overlap other blocks (they are drawn side by side): you choose which one
+   you attend. Drawing on a lone commitment selects it: to overlap one, drag a block onto it
+   or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put your deep blocks
+   where your energy is.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`

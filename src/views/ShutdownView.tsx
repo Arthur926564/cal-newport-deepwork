@@ -117,8 +117,9 @@ function TomorrowList({ state }: { state: ShutdownState }) {
   }
   return (
     <ul className="mt-2 grid gap-1" data-testid="tomorrow">
-      {state.tomorrow.map((b) => (
-        <li key={`${b.startMin}-${b.title}`} className="grid grid-cols-[7rem_1fr_auto] gap-3">
+      {state.tomorrow.map((b, i) => (
+        // A weekly copy and an imported event may share a time and a title.
+        <li key={`${i}-${b.startMin}-${b.title}`} className="grid grid-cols-[7rem_1fr_auto] gap-3">
           <span className="text-muted">
             {clockLabel(b.startMin)}–{clockLabel(b.endMin)}
           </span>

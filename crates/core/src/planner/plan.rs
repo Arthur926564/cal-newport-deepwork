@@ -37,6 +37,11 @@ pub struct Draft {
     #[ts(optional)]
     #[serde(default)]
     pub recurring_id: Option<String>,
+    /// The imported timetable event this block was copied from, if any (D29). Kept by the
+    /// backend like `recurring_id`.
+    #[ts(optional)]
+    #[serde(default)]
+    pub event_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +60,9 @@ impl Window {
     }
 }
 
-/// Blocks must sit inside the day, have positive length and not overlap.
+/// Blocks must sit inside the day and have positive length. Deep, shallow, admin and break
+/// blocks can't overlap each other; commitments (a lecture, an imported event) may overlap
+/// anything, since they are fixed and you choose which one you attend (D29).
 pub fn validate(blocks: &[Draft], window: Window) -> Result<(), String> {
     let mut sorted: Vec<&Draft> = blocks.iter().collect();
     sorted.sort_by_key(|b| b.start_min);
@@ -67,6 +74,7 @@ pub fn validate(blocks: &[Draft], window: Window) -> Result<(), String> {
             return Err(format!("\"{}\" falls outside the day.", label(b)));
         }
     }
+    sorted.retain(|b| b.kind != BlockKind::Commitment);
     for pair in sorted.windows(2) {
         if pair[1].start_min < pair[0].end_min {
             return Err(format!(
@@ -164,6 +172,7 @@ mod tests {
             start_min: start,
             end_min: end,
             recurring_id: None,
+            event_id: None,
         }
     }
 
@@ -189,6 +198,21 @@ mod tests {
             validate(&[b(1600, 1680)], W).is_ok(),
             "until 04:00 next morning"
         );
+    }
+
+    #[test]
+    fn commitments_may_overlap_anything_other_kinds_not_each_other() {
+        let c = |start, end| Draft {
+            kind: BlockKind::Commitment,
+            ..b(start, end)
+        };
+        assert!(validate(&[b(540, 660), c(600, 700)], W).is_ok());
+        assert!(validate(&[c(540, 660), c(600, 700)], W).is_ok());
+        assert!(
+            validate(&[b(540, 660), c(500, 1000), b(600, 700)], W).is_err(),
+            "a commitment between them doesn't hide an overlap"
+        );
+        assert!(validate(&[c(200, 300)], W).is_err(), "still inside the day");
     }
 
     #[test]

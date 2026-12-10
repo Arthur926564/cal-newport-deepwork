@@ -3,12 +3,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { BlockEntry } from "../bindings/BlockEntry";
+import type { Calendar } from "../bindings/Calendar";
 import type { DayPlan } from "../bindings/DayPlan";
 import type { Enforcement } from "../bindings/Enforcement";
 import type { EntryKind } from "../bindings/EntryKind";
 import type { Draft } from "../bindings/Draft";
 import type { Goal } from "../bindings/Goal";
+import type { ImportResult } from "../bindings/ImportResult";
 import type { ItemText } from "../bindings/ItemText";
+import type { Preview } from "../bindings/Preview";
 import type { ReviewData } from "../bindings/ReviewData";
 import type { ReviewInput } from "../bindings/ReviewInput";
 import type { ShutdownItem } from "../bindings/ShutdownItem";
@@ -82,6 +85,13 @@ export const api = {
   removeBlock: (date: string, blockId: string) =>
     invoke<null>("plan_remove_block", { date, blockId }),
 
+  /** Imported timetables (D29). `calendarId` previews or applies an update of that one. */
+  calendarList: () => invoke<Calendar[]>("calendar_list"),
+  calendarPreview: (content: string, fileName: string, calendarId?: string) =>
+    invoke<Preview>("calendar_preview", { content, fileName, calendarId }),
+  calendarImport: (content: string, fileName: string, calendarId?: string) =>
+    invoke<ImportResult>("calendar_import", { content, fileName, calendarId }),
+  calendarRemove: (id: string) => invoke<void>("calendar_remove", { id }),
   recurringList: () => invoke<Recurring[]>("recurring_list"),
   /** Make a block of `date`'s plan repeat weekly from that day. */
   recurringCreate: (date: string, blockId: string, repeat: Repeat) =>

@@ -13,4 +13,9 @@ id?: string, key?: string, kind: BlockKind, title: string, startMin: number, end
  * The weekly rule this block was copied from, if any. Kept by the backend: a block
  * sent without it keeps the link it already had.
  */
-recurringId?: string, };
+recurringId?: string, 
+/**
+ * The imported timetable event this block was copied from, if any (D29). Kept by the
+ * backend like `recurring_id`.
+ */
+eventId?: string, };

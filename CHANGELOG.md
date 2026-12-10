@@ -5,6 +5,10 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Import your timetable** from an .ics file (Settings → Timetable): lectures become
+  commitments in your plan, a year ahead at most. Update it from a newer file, or remove it,
+  from today on; blocks you changed stay as you left them.
+- Commitments may now overlap other blocks; overlapping blocks are drawn side by side.
 - **Turn on site blocking from the app:** when the helper is installed but off, the Blocking
   page offers a button; your system asks for your password. If it can't (no password dialog
   on the desktop), the page shows the command to run instead.

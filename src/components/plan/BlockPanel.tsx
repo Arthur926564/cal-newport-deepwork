@@ -104,7 +104,13 @@ export function BlockPanel({
           {formatMinutes(info.sessions.reduce((s, x) => s + (x.loggedMinutes ?? 0), 0))} logged
         </p>
       )}
-      {!locked && (
+      {block.eventId && (
+        <p className="text-muted text-sm" data-testid="from-timetable">
+          From your imported timetable. Updating the timetable moves this block, unless you change
+          it here.
+        </p>
+      )}
+      {!locked && !block.eventId && (
         <RepeatSection
           key={`${block.id ?? ""}${rule?.id ?? ""}`}
           date={plan.date}
@@ -180,11 +186,13 @@ export function DaySummary({
   drafts,
   rules,
   onStopRule,
+  onOpenTimetable,
 }: {
   plan: DayPlan;
   drafts: Draft[];
   rules: Recurring[];
   onStopRule: (rule: Recurring) => void;
+  onOpenTimetable: () => void;
 }) {
   const t = totals(drafts);
   // Still repeating from today on.
@@ -256,6 +264,16 @@ export function DaySummary({
             </div>
           ))}
         </dl>
+        <p className="mt-2">
+          Lectures in a calendar app?{" "}
+          <button
+            type="button"
+            className="text-ink cursor-pointer underline-offset-2 hover:underline"
+            onClick={onOpenTimetable}
+          >
+            Import your timetable
+          </button>
+        </p>
       </div>
     </div>
   );

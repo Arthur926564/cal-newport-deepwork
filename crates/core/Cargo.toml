@@ -8,8 +8,11 @@ license.workspace = true
 [dependencies]
 cloister-blockproto = { path = "../blockproto" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+chrono-tz = "0.10.4"
+icalendar = { version = "0.17.17", default-features = false, features = ["parser"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 rusqlite_migration = "2.9.0"
+rrule = "0.14.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
@@ -17,5 +20,4 @@ ts-rs = "12.0.1"
 uuid = { version = "1.29.3", features = ["v7"] }
 
 [dev-dependencies]
-chrono-tz = "0.10.4"
 tempfile = "3.27.0"

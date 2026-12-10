@@ -1,6 +1,7 @@
 //! Domain logic and storage for Cloister. No UI or Tauri dependencies.
 
 pub mod blocking;
+pub mod calendar;
 pub mod db;
 pub mod error;
 pub mod planner;

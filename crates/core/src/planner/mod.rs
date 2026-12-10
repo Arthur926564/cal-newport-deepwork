@@ -4,6 +4,7 @@
 //! revision: blocks before now are locked, the block in progress is split, the rest is
 //! copied to be redrawn. Past days are read-only.
 
+pub mod events;
 pub mod plan;
 pub mod recurring;
 
@@ -38,6 +39,7 @@ entity! {
         pub start_min: i64,
         pub end_min: i64,
         pub recurring_id: Option<String>,
+        pub event_id: Option<String>,
     }
 }
 
@@ -51,6 +53,7 @@ impl Block {
             start_min: self.start_min,
             end_min: self.end_min,
             recurring_id: self.recurring_id.clone(),
+            event_id: self.event_id.clone(),
         }
     }
 }
@@ -77,6 +80,8 @@ pub struct PlanBlock {
     pub end_min: i64,
     /// The weekly rule this block was copied from.
     pub recurring_id: Option<String>,
+    /// The imported timetable event this block was copied from.
+    pub event_id: Option<String>,
     pub locked: bool,
     pub sessions: Vec<BlockSession>,
 }
@@ -166,6 +171,7 @@ fn insert_block(conn: &Connection, revision_id: &str, d: &Draft, now: i64) -> Re
         start_min: d.start_min,
         end_min: d.end_min,
         recurring_id: d.recurring_id.clone(),
+        event_id: d.event_id.clone(),
     };
     repo::insert(conn, &block)?;
     Ok(block)
@@ -243,6 +249,7 @@ pub fn load<Tz: TimeZone>(
                 start_min: b.start_min,
                 end_min: b.end_min,
                 recurring_id: b.recurring_id,
+                event_id: b.event_id,
                 locked,
             });
         }
@@ -339,9 +346,10 @@ pub fn save<Tz: TimeZone>(
                     if d.id.is_some() {
                         return Err(Error::conflict("The plan changed elsewhere. Reload it."));
                     }
-                    // Only rules link blocks to themselves.
+                    // Only rules and imports link blocks to themselves.
                     let fresh = Draft {
                         recurring_id: None,
+                        event_id: None,
                         ..(*d).clone()
                     };
                     insert_block(conn, &rev.meta.id, &fresh, now)?;
@@ -377,12 +385,14 @@ pub fn add_block<Tz: TimeZone>(
             start_min: b.start_min,
             end_min: b.end_min,
             recurring_id: b.recurring_id.clone(),
+            event_id: b.event_id.clone(),
         })
         .collect();
     blocks.push(Draft {
         id: None,
         key: None,
         recurring_id: None,
+        event_id: None,
         ..block
     });
     save(db, date, blocks, now, tz)
@@ -409,6 +419,7 @@ pub fn remove_block<Tz: TimeZone>(
             start_min: b.start_min,
             end_min: b.end_min,
             recurring_id: b.recurring_id.clone(),
+            event_id: b.event_id.clone(),
         })
         .collect();
     save(db, date, blocks, now, tz)
