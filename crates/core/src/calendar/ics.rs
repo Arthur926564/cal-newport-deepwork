@@ -309,13 +309,20 @@ fn split_until(rule: &str) -> (String, Option<Until>) {
 
 /// The starts an RRULE gives from `start`, between `from` and `to` (wall times, generous:
 /// the caller filters exactly). `None` when rrule can't read or build the rule.
-fn expand(
+fn expand<Tz: TimeZone>(
     rule: &str,
     start: When,
     from: NaiveDateTime,
     to: NaiveDateTime,
+    tz: &Tz,
 ) -> Option<Result<Vec<When>, ParseError>> {
     let (rule, until) = split_until(rule);
+    // Floating times are the app's local time: a UTC UNTIL (Outlook writes the last start in
+    // UTC) is compared in that zone.
+    let until = until.map(|u| match (u, start) {
+        (Until::Instant(i), When::Floating(_)) => Until::Wall(i.with_timezone(tz).naive_local()),
+        _ => u,
+    });
     let parsed: RRule<Unvalidated> = rule.parse().ok()?;
     // Floating times are expanded as wall clock on UTC, so nothing depends on the machine's
     // zone; zoned ones in their own zone (rrule keeps the wall time across clock changes).
@@ -407,6 +414,8 @@ pub fn parse<Tz: TimeZone>(
     // (uid, occurrence key) → occurrence; overrides replace by key, last one wins.
     let mut out: BTreeMap<(String, String), (When, Duration, String)> = BTreeMap::new();
     let mut overrides: Vec<(String, String, Event)> = Vec::new();
+    // Series left out (cancelled, all-day, …): their moved occurrences go too.
+    let mut dropped: BTreeSet<String> = BTreeSet::new();
 
     for c in &events {
         let Some(start) = prop(c, "DTSTART").and_then(|p| times.one(p)) else {
@@ -445,14 +454,17 @@ pub fn parse<Tz: TimeZone>(
         }
         if event.cancelled {
             skipped.cancelled += 1;
+            dropped.insert(uid);
             continue;
         }
         if matches!(start, When::Date(_)) {
             skipped.all_day += 1;
+            dropped.insert(uid);
             continue;
         }
         let Some(length) = event.length.filter(|l| *l >= Duration::minutes(1)) else {
             skipped.no_length += 1;
+            dropped.insert(uid);
             continue;
         };
 
@@ -460,11 +472,12 @@ pub fn parse<Tz: TimeZone>(
         let margin = Duration::days(2);
         let mut starts = vec![start];
         if let Some(rule) = prop(c, "RRULE") {
-            match expand(rule.val.as_str(), start, from - margin, to + margin) {
+            match expand(rule.val.as_str(), start, from - margin, to + margin, tz) {
                 Some(Ok(s)) => starts = s,
                 Some(Err(e)) => return Err(e),
                 None => {
                     skipped.unreadable += 1;
+                    dropped.insert(uid.clone());
                     warnings.push(format!(
                         "\"{}\" repeats in a way Cloister can't read, so it was left out.",
                         event.title
@@ -495,6 +508,11 @@ pub fn parse<Tz: TimeZone>(
             if excluded_keys.contains(&s.key()) || excluded_dates.contains(&s.own_date()) {
                 continue;
             }
+            // Past one-off events (a whole calendar's history) don't count against the limit.
+            let local = s.local(tz);
+            if local < from - margin || local >= to + margin {
+                continue;
+            }
             out.insert((uid.clone(), s.key()), (s, length, event.title.clone()));
             if out.len() > MAX_OCCURRENCES {
                 return Err(ParseError::TooLarge);
@@ -503,6 +521,9 @@ pub fn parse<Tz: TimeZone>(
     }
 
     for (uid, key, event) in overrides {
+        if dropped.contains(&uid) {
+            continue;
+        }
         if event.cancelled {
             if out.remove(&(uid, key)).is_some() {
                 skipped.cancelled += 1;

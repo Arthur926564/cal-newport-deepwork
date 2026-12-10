@@ -509,6 +509,11 @@ pub fn remove<Tz: TimeZone>(db: &mut Db, calendar_id: &str, now: i64, tz: &Tz) -
             changes.push((Some(o.event(&id)), None));
         }
         events::sync(conn, &changes, &c, now)?;
+        for (old, _) in &changes {
+            if let Some(e) = old {
+                events::unlink(conn, &e.id, now)?;
+            }
+        }
         repo::soft_delete::<CalendarRow>(conn, calendar_id, now)
     })
 }

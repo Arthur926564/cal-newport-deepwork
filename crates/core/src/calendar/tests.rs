@@ -298,6 +298,7 @@ fn removing_a_timetable_from_today_on() {
     assert!(list(&db, NOW, &Utc).unwrap().is_empty());
     assert!(summary(&db, MON1, NOW).is_empty());
     assert_eq!(summary(&db, MON2, NOW)[0].1, 560, "moved by you: kept");
+    assert!(!summary(&db, MON2, NOW)[0].3, "now an ordinary block");
     assert!(
         summary(&db, MON3, NOW).is_empty(),
         "not planned yet: never added"

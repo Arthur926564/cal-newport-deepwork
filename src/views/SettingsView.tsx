@@ -20,11 +20,13 @@ export function SettingsView({
 } = {}) {
   const settings = useQuery(api.getSettings);
   const info = useQuery(api.appInfo);
+  // Once the form above has loaded, so the section doesn't move after the scroll.
+  const loaded = settings.data !== undefined;
   useEffect(() => {
-    if (!section) return;
+    if (!section || !loaded) return;
     document.getElementById(section)?.scrollIntoView({ block: "start" });
     onSectionShown?.();
-  }, [section, onSectionShown]);
+  }, [section, loaded, onSectionShown]);
   return (
     <Page title="Settings">
       <ErrorNote message={settings.error} />

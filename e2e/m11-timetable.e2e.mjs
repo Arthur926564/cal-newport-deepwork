@@ -1,4 +1,3 @@
-import { strict as assert } from "node:assert";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -41,6 +40,18 @@ function timetable(name, hour) {
   return path;
 }
 
+/** Open the plan on tomorrow, once today's plan has loaded (keys wait for it). */
+async function openTomorrow(app) {
+  await app.goTo("plan");
+  await waitFor(
+    () => app.execute("return !!document.querySelector('[data-testid=plan-date]')"),
+    "plan",
+  );
+  const before = await app.text("[data-testid=plan-date]");
+  await app.press("]");
+  await waitFor(async () => (await app.text("[data-testid=plan-date]")) !== before, "tomorrow");
+}
+
 const lecture = (app) =>
   app.execute(
     "const b = document.querySelector('[data-block][data-event]'); return b && b.innerText.replace(/\\n/g, ' ')",
@@ -59,8 +70,7 @@ test("a timetable imported from a file fills the plan, and an update moves it", 
     await app.clickButton("Import");
     await app.waitForText("Imported “Autumn”", "[data-testid=timetable-status]");
 
-    await app.goTo("plan");
-    await app.press("]");
+    await openTomorrow(app);
     await waitFor(
       async () => (await lecture(app))?.includes("Algorithms · BC 01 09:15–10:45"),
       "lecture",
@@ -72,11 +82,9 @@ test("a timetable imported from a file fills the plan, and an update moves it", 
     await app.clickButton("Update");
     await app.waitForText("Updated “Autumn”", "[data-testid=timetable-status]");
 
-    await app.goTo("plan");
-    await app.press("]");
+    await openTomorrow(app);
     await waitFor(async () => (await lecture(app))?.includes("10:15–11:45"), "moved lecture");
     await app.screenshot("m11-plan");
-    assert.ok(true);
   } finally {
     await app.quit();
   }

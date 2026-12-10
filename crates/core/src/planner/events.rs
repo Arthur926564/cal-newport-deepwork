@@ -185,6 +185,16 @@ fn change_copies(
     Ok(())
 }
 
+/// After a calendar is removed: the copies you kept become ordinary blocks (no longer "from
+/// your timetable", and free to repeat weekly).
+pub(crate) fn unlink(conn: &Connection, event_id: &str, now: i64) -> Result<()> {
+    for mut b in repo::find::<Block>(conn, "event_id = ?1", &[&event_id])? {
+        b.event_id = None;
+        repo::update(conn, &mut b, now)?;
+    }
+    Ok(())
+}
+
 /// Add an event's copy to `day`, if the day is planned and the time is still ahead.
 fn add_copy(conn: &Connection, day: NaiveDate, draft: &Draft, c: &Clock, now: i64) -> Result<()> {
     let Some(rev) = revisions(conn, &day.to_string())?.pop() else {

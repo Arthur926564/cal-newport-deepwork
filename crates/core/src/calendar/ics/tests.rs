@@ -347,3 +347,40 @@ fn durations() {
     assert_eq!(duration("1H"), None);
     assert_eq!(duration("PT5"), None);
 }
+
+#[test]
+fn outlook_until_in_utc_keeps_the_last_lecture_and_skipped_series_lose_their_overrides() {
+    let ics = cal("BEGIN:VEVENT\r
+UID:ta\r
+DTSTART;TZID=\"W. Europe Standard Time\":20260916T141500\r
+DTEND;TZID=\"W. Europe Standard Time\":20260916T160000\r
+RRULE:FREQ=WEEKLY;UNTIL=20260930T121500Z\r
+SUMMARY:TA\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:gone\r
+DTSTART:20260917T080000Z\r
+DTEND:20260917T090000Z\r
+RRULE:FREQ=WEEKLY;COUNT=3\r
+STATUS:CANCELLED\r
+SUMMARY:Gone\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:gone\r
+RECURRENCE-ID:20260924T080000Z\r
+DTSTART:20260925T080000Z\r
+DTEND:20260925T090000Z\r
+SUMMARY:Gone (moved)\r
+END:VEVENT\r
+");
+    let p = parse_zh(&ics);
+    // 14:15 in Zurich is 12:15Z: the 30 Sep lecture is the last, and kept.
+    assert_eq!(
+        starts(&p),
+        vec![
+            "Wed 16 Sep 14:15 TA",
+            "Wed 23 Sep 14:15 TA",
+            "Wed 30 Sep 14:15 TA"
+        ]
+    );
+}
