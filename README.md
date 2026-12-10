@@ -40,8 +40,15 @@ Download a package from the [latest release](../../releases/latest) (x86_64):
 | ----------------------------- | -------------------------------------------------------------------------------------- |
 | Ubuntu, Debian, Mint, Pop!_OS | Double-click the `.deb`, or `sudo apt install ./Cloister_*_amd64.deb` from its folder  |
 | Fedora, openSUSE              | Double-click the `.rpm`, or `sudo dnf install ./Cloister-*.x86_64.rpm` from its folder |
-| Arch Linux                    | `yay -S cloister-bin` (or any AUR helper)                                              |
+| Arch Linux                    | Build the package from its PKGBUILD, below (AUR package coming)                        |
 | Any other distribution        | The AppImage: `chmod +x Cloister_*_amd64.AppImage`, then run it                        |
+
+On Arch, the PKGBUILD downloads the release's `.deb` and repackages it, helper included:
+
+```sh
+git clone https://github.com/Arthur926564/cloister.git
+cd cloister/packaging/aur/cloister-bin && makepkg -si
+```
 
 The AppImage needs FUSE 2, which recent Ubuntu releases don't install by default:
 `sudo apt install libfuse2t64` (Ubuntu 24.04 and later) or `libfuse2` (22.04).
