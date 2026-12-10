@@ -51,7 +51,7 @@ export function TimetableSection() {
           ok: true,
           text: p.calendar
             ? `Updated “${r.calendar.name}”. ${changeSentence(r.change)}`
-            : `Imported “${r.calendar.name}”: ${r.change.added} events from today on.`,
+            : `Imported “${r.calendar.name}”: ${r.change.added} event${r.change.added === 1 ? "" : "s"} from today on.`,
         });
       })
       .catch(fail);

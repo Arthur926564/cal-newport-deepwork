@@ -488,6 +488,12 @@ pub fn import<Tz: TimeZone>(
             }
         }
         events::sync(conn, &changes, &c, now)?;
+        // Events the file dropped: the copies you kept become ordinary blocks.
+        for (old, new) in &changes {
+            if let (Some(e), None) = (old, new) {
+                events::unlink(conn, &e.id, now)?;
+            }
+        }
         row.imported_at = now;
         Ok(ImportResult {
             calendar: shown(conn, row, c.today, c.window)?,

@@ -270,8 +270,8 @@ fn the_past_started_blocks_and_replanned_time_stay_as_they_were() {
     );
     assert_eq!(
         summary(&db, MON1, later),
-        vec![line("Algorithms · BC 01", 555, 660)],
-        "before the re-plan point: kept; the afternoon, still ahead: gone"
+        vec![("Algorithms · BC 01".into(), 555, 660, false)],
+        "before the re-plan point: kept, now an ordinary block; the afternoon, ahead: gone"
     );
     assert!(summary(&db, MON2, later).is_empty());
     assert_eq!(
