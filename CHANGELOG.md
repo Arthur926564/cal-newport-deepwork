@@ -3,6 +3,12 @@
 All notable changes to Cloister. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
+## Unreleased
+
+- **Turn on site blocking from the app:** when the helper is installed but off, the Blocking
+  page offers a button; your system asks for your password. If it can't (no password dialog
+  on the desktop), the page shows the command to run instead.
+
 ## 0.1.0
 
 The first public release. Cloister is a planner and focus app for Linux, inspired by the

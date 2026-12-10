@@ -157,7 +157,8 @@ Full research and trade-offs: `docs/blocking-research.md`. Summary:
   temporary hosts file, including SIGKILL of the app: the lease clears the block by itself.
 - The distraction tally (hotkey, CLI, in-session `D`) was built in M2.
 - Installation is a manual sudo step (`packaging/README-blockd.md`). Until then the app
-  says "helper not installed" and blocks apps only.
+  says "helper not installed" and blocks apps only. Since D28 the installed app can turn an
+  installed helper on itself (the system asks for the password).
 
 ## D19 — Export/import and packaging (2026-12-05)
 
@@ -324,6 +325,36 @@ So you can use the installed app while it is being developed:
   `scripts/release-notes.sh` prints the version's section with wrapped lines joined (lists,
   headings, tables and code blocks kept). The actions moved to their Node 24 majors
   (checkout v7, setup-node v7, upload-artifact v7, action-gh-release v3).
+
+## D28 — Turning the site-blocking helper on from the app (2026-12-10)
+
+- **States:** the helper not answering is `Off` when its unit file is installed (in any of
+  systemd's unit folders) and `NotInstalled` otherwise. `PermissionDenied` on the socket is
+  `OtherUser`: the helper serves one account per machine (one socket, one hosts section), and
+  a second account turning it on would take it from the first, so the button is hidden then.
+  So is a silent helper enabled for another uid (a `cloister-blockd@<uid>` link in a `*.wants`
+  folder of `/etc` or `/run`): it may only be restarting. The folders are read only when the
+  helper is silent (the page polls every 1.5 s). On click, the command checks the state
+  again and asks `systemctl list-units --all 'cloister-blockd@*'` (no password) for an
+  instance of another uid, started without being enabled; either refuses.
+- **The button** runs `systemctl --no-reload enable --now cloister-blockd@<uid>.service`
+  (argument list, uid from `getuid`, stdin closed so a terminal never becomes the prompt, no
+  `--no-ask-password`). polkit asks through the desktop's dialog, once per action (enable,
+  start), so one or two prompts; `--no-reload` spares a third (the packages already
+  reloaded). One run at a time, across page visits. Not pkexec: its prompt reads "run
+  systemctl as the super user". Not a shipped polkit rule: it would widen what any process
+  running as the user can do.
+- **Failures** carry a kind that picks the hint. `auth`: no password (cancelled, or no
+  polkit agent on bare Hyprland or Sway, where it fails at once); the page shows the
+  command with a Copy button, and says the helper starts at boot if only the start's
+  prompt was cancelled. `start`: the helper didn't start; the page shows its log command.
+  `conflict` and `busy`: the reason only, since the command would do what was refused.
+- **Only the installed app may:** refused in dev builds and whenever `CLOISTER_BLOCKER` or
+  `CLOISTER_BLOCKD_SOCKET` is set, and `Off` is only reported there (or with the test-only
+  `CLOISTER_BLOCKD_UNIT_DIR`), so tests never show a working button. The real click is
+  checked by hand after `make package`.
+- **No Turn off button:** the helper does nothing unless the app renews a lease, turning it
+  off needs the password again, and removing the package turns it off.
 
 ## Open questions for me
 

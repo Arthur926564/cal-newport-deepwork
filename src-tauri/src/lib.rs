@@ -99,6 +99,7 @@ pub fn run() {
             commands::review_load,
             commands::review_save,
             commands::blocking_status,
+            commands::helper_enable,
             commands::blocklist_list,
             commands::blocklist_add,
             commands::blocklist_set_enabled,

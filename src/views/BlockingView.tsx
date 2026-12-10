@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BlockEntry } from "../bindings/BlockEntry";
 import type { EntryKind } from "../bindings/EntryKind";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
-import { helperSentence, statusSentence } from "../lib/blocking";
-import { errorMessage } from "../lib/errors";
+import {
+  ENABLE_COMMAND,
+  LOG_COMMAND,
+  helperSentence,
+  statusSentence,
+  turnOnNext,
+} from "../lib/blocking";
+import { errorKind, errorMessage } from "../lib/errors";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 
@@ -39,6 +45,7 @@ export function BlockingView() {
             {helperSentence(e)}
           </p>
           {e.helper === "notInstalled" && <InstallHelp />}
+          {e.helper === "off" && <TurnOnHelper />}
           {e.stopped.length > 0 && (
             <p className="text-muted mt-2 text-sm">
               {e.helper === "dryRun" ? "Would have closed" : "Recently closed"}:{" "}
@@ -81,12 +88,138 @@ export function BlockingView() {
   );
 }
 
+type TurnOn =
+  | { phase: "idle" }
+  | { phase: "waiting" }
+  | { phase: "starting" }
+  // `next`: what to try instead, if anything.
+  | { phase: "failed"; reason: string; next: { hint: string; command: string } | null };
+
+/** The helper is installed but off: one click, and the system asks for the password. */
+function TurnOnHelper() {
+  const [state, setState] = useState<TurnOn>({ phase: "idle" });
+  // This view unmounts once the helper connects (the status poll sees it); still here 10 s
+  // after systemctl succeeded means the helper was turned on but isn't answering.
+  const timer = useRef<number>(undefined);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  async function turnOn() {
+    setState({ phase: "waiting" });
+    try {
+      await api.helperEnable();
+      if (!mounted.current) return;
+      setState({ phase: "starting" });
+      timer.current = window.setTimeout(
+        () =>
+          setState({
+            phase: "failed",
+            reason: "The helper was turned on but isn't answering.",
+            next: { hint: "Its log says why:", command: LOG_COMMAND },
+          }),
+        10_000,
+      );
+    } catch (err) {
+      if (!mounted.current) return;
+      setState({
+        phase: "failed",
+        reason: errorMessage(err),
+        next: turnOnNext(errorKind(err)),
+      });
+    }
+  }
+
+  return (
+    <div className="mt-4 max-w-xl" data-testid="turn-on-helper">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={state.phase === "waiting" || state.phase === "starting"}
+          onClick={() => void turnOn()}
+        >
+          Turn on site blocking
+        </button>
+        {state.phase === "waiting" && (
+          <span role="status" className="text-muted text-sm">
+            Waiting for the password…
+          </span>
+        )}
+        {state.phase === "starting" && (
+          <span role="status" className="text-muted text-sm">
+            Starting the helper…
+          </span>
+        )}
+      </div>
+      <p className="text-muted mt-2 text-sm">
+        Your system will ask for an administrator's password, perhaps twice. Cloister then blocks
+        only the sites on your list, only when it should, and the block lifts by itself if Cloister
+        stops.
+      </p>
+      {state.phase === "failed" && (
+        <div className="mt-3" role="alert">
+          <p className="text-alert text-sm">{state.reason}</p>
+          {state.next && (
+            <>
+              <p className="text-muted mt-1 text-sm">{state.next.hint}</p>
+              <CommandBox command={state.next.command} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A command, selectable, with a Copy button (selects it if the clipboard is refused). */
+function CommandBox({ command }: { command: string }) {
+  const pre = useRef<HTMLPreElement>(null);
+  const [note, setNote] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setNote("Copied.");
+    } catch {
+      const range = document.createRange();
+      if (pre.current) range.selectNodeContents(pre.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      setNote("Selected: press Ctrl+C.");
+    }
+  }
+  return (
+    <div className="mt-2 flex items-start gap-2">
+      <pre
+        ref={pre}
+        className="bg-sheet border-rule flex-1 overflow-x-auto rounded-md border p-3 text-xs select-all"
+      >
+        {command}
+      </pre>
+      <button type="button" className="btn px-2.5 py-1 text-sm" onClick={() => void copy()}>
+        Copy
+      </button>
+      {note && (
+        <span role="status" className="text-muted self-center text-sm">
+          {note}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function InstallHelp() {
   return (
     <details className="mt-3">
       <summary className="text-muted cursor-pointer text-sm">How to install the helper</summary>
       <pre className="bg-sheet border-rule mt-2 overflow-x-auto rounded-md border p-3 text-xs select-text">
-        {`sudo systemctl enable --now cloister-blockd@$(id -u).service`}
+        {ENABLE_COMMAND}
       </pre>
       <p className="text-muted mt-2 text-sm">
         The Arch, .deb and .rpm packages include the helper: this one command turns it on. It only

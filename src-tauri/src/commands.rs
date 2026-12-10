@@ -3,7 +3,7 @@
 use cloister_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
 use cloister_core::settings::{self, Settings};
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::state::{now_ms, tz, AppState};
 use crate::{events, hotkeys, tray};
@@ -394,11 +394,73 @@ pub fn recurring_stop(
     Ok(change)
 }
 
-use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind};
+use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
     Ok(state.blocker().status())
+}
+
+/// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
+/// is up must not start another.
+static ENABLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Holds `ENABLING` until dropped, on every path out (errors, panics, a dropped future).
+struct Enabling;
+
+impl Enabling {
+    fn take() -> Option<Self> {
+        (!ENABLING.swap(true, std::sync::atomic::Ordering::SeqCst)).then_some(Self)
+    }
+}
+
+impl Drop for Enabling {
+    fn drop(&mut self) {
+        ENABLING.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Turn the site-blocking helper on for this user. The system asks for the password, so
+/// this waits on a background thread; the Blocking view's poll shows the helper connect.
+/// Error kinds tell the page what to suggest: `auth` and `failed` the terminal command,
+/// `start` the helper's log, `conflict` and `busy` nothing.
+#[tauri::command]
+pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
+    let refuse = |kind: &'static str, message: &str| CommandError {
+        kind,
+        message: message.into(),
+    };
+    {
+        let state = app.state::<AppState>();
+        let mut blocker = state.blocker();
+        if state.dev || !blocker.can_enable_helper() {
+            return Err(refuse(
+                "conflict",
+                "Only the installed app turns the system's helper on.",
+            ));
+        }
+        // Checked here, not only in the page: never enable it next to another account's.
+        if blocker.helper() != Helper::Off {
+            return Err(refuse(
+                "conflict",
+                "Site blocking isn't off: there is nothing to turn on.",
+            ));
+        }
+    }
+    let Some(_enabling) = Enabling::take() else {
+        return Err(refuse("busy", "Already waiting for the password."));
+    };
+    let uid = unsafe { libc::getuid() };
+    tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid))
+        .await
+        .map_err(|e| CommandError {
+            kind: "internal",
+            message: e.to_string(),
+        })?
+        .map_err(|e| CommandError {
+            kind: e.kind,
+            message: e.message,
+        })
 }
 
 #[tauri::command]
@@ -442,7 +504,6 @@ pub fn blocklist_remove(
 }
 
 use cloister_core::transfer;
-use tauri::Manager;
 
 fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()

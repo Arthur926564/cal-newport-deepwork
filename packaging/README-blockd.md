@@ -1,6 +1,8 @@
 # Installing the site-blocking helper (manual, needs sudo)
 
-The app never asks for root. To let it block sites, install `cloister-blockd` once.
+The app never runs as root. To let it block sites, install `cloister-blockd` once. With the
+packages, the Blocking page's **Turn on site blocking** button does the enabling step below
+for you: your system asks for an administrator's password.
 
 ## With the Arch package (recommended)
 
