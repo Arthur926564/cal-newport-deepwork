@@ -1,0 +1,24 @@
+# The site-blocking helper is never turned on by the package: say how, once.
+post_install() {
+  echo "To block websites during sessions, turn on the helper once:"
+  echo "  sudo systemctl enable --now cloister-blockd@\$(id -u).service"
+}
+
+# A running helper picks up the new binary.
+post_upgrade() {
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl try-restart 'cloister-blockd@*.service' || true
+  fi
+}
+
+# Turn the helper off before removal: stopping it clears its section of /etc/hosts.
+pre_remove() {
+  if [ -d /run/systemd/system ]; then
+    for unit in /etc/systemd/system/multi-user.target.wants/cloister-blockd@*.service; do
+      [ -L "$unit" ] || continue
+      systemctl disable --now "$(basename "$unit")" || true
+    done
+    systemctl stop 'cloister-blockd@*.service' || true
+  fi
+}
