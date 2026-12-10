@@ -4,8 +4,14 @@ import type { EntryKind } from "../bindings/EntryKind";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
-import { helperSentence, statusSentence } from "../lib/blocking";
-import { errorMessage } from "../lib/errors";
+import {
+  ENABLE_COMMAND,
+  LOG_COMMAND,
+  helperSentence,
+  statusSentence,
+  turnOnNext,
+} from "../lib/blocking";
+import { errorKind, errorMessage } from "../lib/errors";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 
@@ -82,15 +88,12 @@ export function BlockingView() {
   );
 }
 
-const ENABLE_COMMAND = "sudo systemctl enable --now cloister-blockd@$(id -u).service";
-const LOG_COMMAND = "journalctl -u cloister-blockd@$(id -u).service";
-
 type TurnOn =
   | { phase: "idle" }
   | { phase: "waiting" }
   | { phase: "starting" }
-  // `hint` and `command`: what to try next.
-  | { phase: "failed"; reason: string; hint: string; command: string };
+  // `next`: what to try instead, if anything.
+  | { phase: "failed"; reason: string; next: { hint: string; command: string } | null };
 
 /** The helper is installed but off: one click, and the system asks for the password. */
 function TurnOnHelper() {
@@ -118,8 +121,7 @@ function TurnOnHelper() {
           setState({
             phase: "failed",
             reason: "The helper was turned on but isn't answering.",
-            hint: "Its log says why:",
-            command: LOG_COMMAND,
+            next: { hint: "Its log says why:", command: LOG_COMMAND },
           }),
         10_000,
       );
@@ -128,8 +130,7 @@ function TurnOnHelper() {
       setState({
         phase: "failed",
         reason: errorMessage(err),
-        hint: "You can turn it on from a terminal instead:",
-        command: ENABLE_COMMAND,
+        next: turnOnNext(errorKind(err)),
       });
     }
   }
@@ -164,8 +165,12 @@ function TurnOnHelper() {
       {state.phase === "failed" && (
         <div className="mt-3" role="alert">
           <p className="text-alert text-sm">{state.reason}</p>
-          <p className="text-muted mt-1 text-sm">{state.hint}</p>
-          <CommandBox command={state.command} />
+          {state.next && (
+            <>
+              <p className="text-muted mt-1 text-sm">{state.next.hint}</p>
+              <CommandBox command={state.next.command} />
+            </>
+          )}
         </div>
       )}
     </div>

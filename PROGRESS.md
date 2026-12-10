@@ -2,8 +2,8 @@
 
 **Status (2026-12-10): v0.1.0 is tagged and its draft GitHub Release is built**; it goes
 public when you press Publish. All 7 milestones and the items below are merged to `main`.
-`make check` is green: 147 Rust tests and 26 Vitest tests, plus clippy, eslint, tsc and
-prettier. The 17 end-to-end tests drive the real app headlessly. You run the installed
+`make check` is green: 156 Rust tests and 27 Vitest tests, plus clippy, eslint, tsc and
+prettier. The 19 end-to-end tests drive the real app headlessly. You run the installed
 `cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
 
 ## Done

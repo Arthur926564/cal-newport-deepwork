@@ -56,8 +56,9 @@ packages into a draft GitHub Release (the user publishes it).
 - `CLOISTER_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
 - `CLOISTER_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
 - `CLOISTER_BLOCKD_SOCKET`, `CLOISTER_BLOCK_LEASE_SECS`: point at a test `cloister-blockd`.
-- `CLOISTER_BLOCKD_UNIT_DIR`: with a test socket, the helper looks installed but off (the
-  Turn on button shows; turning it on is still refused outside the installed app).
+- `CLOISTER_BLOCKD_UNIT_DIR`: a folder where a test pretends the helper's unit is installed,
+  so a silent helper looks off (the Turn on button shows; turning it on is still refused
+  outside the installed app).
 - `CLOISTER_EXPORT_DIR`: where exports go. `CLOISTER_BINARY`: the binary e2e tests run.
 
 ## Dev vs installed app (D20)

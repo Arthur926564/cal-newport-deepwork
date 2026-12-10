@@ -62,7 +62,7 @@ use **Watch → Custom → Releases** on this page. To build it yourself, see
 Blocking apps needs no setup: during a session, programs on your list are closed. Blocking
 websites needs a small helper, `cloister-blockd`, because only root can change `/etc/hosts`.
 The .deb, .rpm and Arch packages include it. Turn it on once: press **Turn on site blocking**
-on the Blocking page and enter your password, or run
+on the Blocking page and enter an administrator's password, or run
 
 ```sh
 sudo systemctl enable --now cloister-blockd@$(id -u).service

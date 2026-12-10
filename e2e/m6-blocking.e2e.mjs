@@ -120,7 +120,7 @@ test("with a test socket, the system's own helper unit is never looked at", asyn
   }
 });
 
-test("installed but off: the button is offered, and a test build is refused with the command", async () => {
+test("installed but off: the button is offered, and a test build is refused", async () => {
   const units = join(tmp, "units");
   mkdirSync(units, { recursive: true });
   writeFileSync(join(units, "cloister-blockd@.service"), "[Unit]\n");
@@ -133,9 +133,13 @@ test("installed but off: the button is offered, and a test build is refused with
     await app.goTo("blocking");
     await app.waitForText("installed but off", "[data-testid=helper]");
     await app.clickButton("Turn on site blocking");
-    // Never runs systemctl here: only the installed app talking to the real helper may.
+    // Never runs systemctl here: only the installed app talking to the real helper may. A
+    // refusal suggests no command: running it would do what the app just refused.
     await app.waitForText("Only the installed app", "[data-testid=turn-on-helper]");
-    await app.waitForText("sudo systemctl enable --now", "[data-testid=turn-on-helper] pre");
+    const command = await app.execute(
+      "return document.querySelector('[data-testid=turn-on-helper] pre') !== null",
+    );
+    assert.equal(command, false, "no command after a refusal");
     await app.screenshot("m6-turn-on-refused");
   } finally {
     await app.quit();

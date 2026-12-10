@@ -42,3 +42,19 @@ export function helperSentence(e: Enforcement): string {
       return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
   }
 }
+
+export const ENABLE_COMMAND = "sudo systemctl enable --now cloister-blockd@$(id -u).service";
+export const LOG_COMMAND = "journalctl -u cloister-blockd@$(id -u).service";
+
+/** After "Turn on site blocking" failed: what to try next, by the error's kind. */
+export function turnOnNext(kind: string | undefined): { hint: string; command: string } | null {
+  switch (kind) {
+    case "start":
+      return { hint: "The helper didn't start. Its log says why:", command: LOG_COMMAND };
+    case "conflict":
+    case "busy":
+      return null;
+    default:
+      return { hint: "You can turn it on from a terminal instead:", command: ENABLE_COMMAND };
+  }
+}
