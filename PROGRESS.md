@@ -4,6 +4,8 @@
 public when you press Publish. All 7 milestones and the items below are merged to `main`.
 `make check` is green: 147 Rust tests and 26 Vitest tests, plus clippy, eslint, tsc and
 prettier. The 18 end-to-end tests drive the real app headlessly. You run the installed
+`make check` is green: 156 Rust tests and 27 Vitest tests, plus clippy, eslint, tsc and
+prettier. The 19 end-to-end tests drive the real app headlessly. You run the installed
 `cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
 
 ## Done
@@ -63,6 +65,10 @@ prettier. The 18 end-to-end tests drive the real app headlessly. You run the ins
 - **Release housekeeping**: the workflow's actions are on their Node 24 versions, and
   `scripts/release-notes.sh` joins the CHANGELOG's wrapped lines, so release notes no longer
   need unwrapping by hand before publishing.
+- **Turn on site blocking** (D28): when the helper is installed but off, the Blocking page
+  offers a button that runs `systemctl enable --now` for your user; the system asks for the
+  password. Falls back to the command when there is no password dialog. Tested with unit
+  and e2e tests; the real click needs one manual check after `make package`.
 
 ## You need to do
 

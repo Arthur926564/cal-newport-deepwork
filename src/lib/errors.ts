@@ -5,3 +5,11 @@ export function errorMessage(error: unknown): string {
   }
   return String(error);
 }
+
+/** The `kind` of a backend rejection, if it has one. */
+export function errorKind(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "kind" in error) {
+    return String(error.kind);
+  }
+  return undefined;
+}

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Enforcement } from "../bindings/Enforcement";
-import { helperSentence, statusSentence } from "./blocking";
+import {
+  helperSentence,
+  statusSentence,
+  ENABLE_COMMAND,
+  LOG_COMMAND,
+  turnOnNext,
+} from "./blocking";
 
 const e = (
   decision: Partial<Enforcement["plan"]["decision"]>,
@@ -43,5 +49,17 @@ describe("blocking sentences", () => {
   it("explains the helper", () => {
     expect(helperSentence({ ...e({}), helper: "notInstalled" })).toContain("needs sudo");
     expect(helperSentence({ ...e({}), helper: "error", error: "refused" })).toContain("refused");
+    expect(helperSentence({ ...e({}), helper: "off" })).toContain("installed but off");
+    expect(helperSentence({ ...e({}), helper: "otherUser" })).toContain("another account");
+  });
+
+  it("suggests what to try after turning the helper on failed", () => {
+    expect(turnOnNext("auth")?.command).toBe(ENABLE_COMMAND);
+    expect(turnOnNext("failed")?.command).toBe(ENABLE_COMMAND);
+    expect(turnOnNext(undefined)?.command).toBe(ENABLE_COMMAND);
+    expect(turnOnNext("start")?.command).toBe(LOG_COMMAND);
+    // Another account's helper, or already asking: no command would help.
+    expect(turnOnNext("conflict")).toBeNull();
+    expect(turnOnNext("busy")).toBeNull();
   });
 });
